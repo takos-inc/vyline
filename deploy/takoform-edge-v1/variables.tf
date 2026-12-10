@@ -82,7 +82,7 @@ variable "private_inputs_version" {
 variable "worker_manifest_url" {
   description = "Public HTTPS URL of the immutable WorkerBundle/1.0.0 JSON manifest (direct HTTP 200, zero redirects, identity encoding)."
   type        = string
-  default     = "https://raw.githubusercontent.com/takos-inc/vyline/0000000000000000000000000000000000000000/deploy/takoform-edge-v1/artifacts/worker-manifest.json"
+  default     = "https://raw.githubusercontent.com/takos-inc/vyline/b0b05b8cdba1f55b86b970688c0fce81f3bfd147/deploy/takoform-edge-v1/artifacts/worker-manifest.json"
   nullable    = false
 
   validation {
@@ -99,7 +99,7 @@ variable "worker_manifest_url" {
 variable "worker_manifest_sha256" {
   description = "Lowercase 64-hex SHA-256 digest of the WorkerBundle/1.0.0 JSON manifest bytes."
   type        = string
-  default     = "7a1bbaa1fd42bcf3134616143e35d2f9a4dbf8fab804080428b3991ba5a75373"
+  default     = "9603265eacc261b6bdd4bf8677b0094e9134f7dd75c7f1559e80fa8ccb54d85e"
   nullable    = false
 
   validation {
@@ -111,7 +111,7 @@ variable "worker_manifest_sha256" {
 variable "assets_manifest_url" {
   description = "Public HTTPS URL of the immutable StaticAssetBundle/1.0.0 JSON manifest (direct HTTP 200, zero redirects, identity encoding)."
   type        = string
-  default     = "https://raw.githubusercontent.com/takos-inc/vyline/0000000000000000000000000000000000000000/deploy/takoform-edge-v1/artifacts/assets-manifest.json"
+  default     = "https://raw.githubusercontent.com/takos-inc/vyline/b0b05b8cdba1f55b86b970688c0fce81f3bfd147/deploy/takoform-edge-v1/artifacts/assets-manifest.json"
   nullable    = false
 
   validation {
@@ -128,7 +128,7 @@ variable "assets_manifest_url" {
 variable "assets_manifest_sha256" {
   description = "Lowercase 64-hex SHA-256 digest of the StaticAssetBundle/1.0.0 JSON manifest bytes."
   type        = string
-  default     = "9955e2ff6320d1b0ef6d01d0508b0330214a8a558c42fdca10559b37bf956b02"
+  default     = "b6d3fe75ae4cbd5a1ef13ac3ff89d28dbf42811479cc379ba010e7b03b3c2277"
   nullable    = false
 
   validation {
@@ -140,7 +140,7 @@ variable "assets_manifest_sha256" {
 variable "schema_manifest_url" {
   description = "Public HTTPS URL of the immutable SQLiteMigrationSet/1.0.0 JSON manifest (direct HTTP 200, zero redirects, identity encoding)."
   type        = string
-  default     = "https://raw.githubusercontent.com/takos-inc/vyline/0000000000000000000000000000000000000000/deploy/takoform-edge-v1/artifacts/schema-manifest.json"
+  default     = "https://raw.githubusercontent.com/takos-inc/vyline/b0b05b8cdba1f55b86b970688c0fce81f3bfd147/deploy/takoform-edge-v1/artifacts/schema-manifest.json"
   nullable    = false
 
   validation {
@@ -157,7 +157,7 @@ variable "schema_manifest_url" {
 variable "schema_manifest_sha256" {
   description = "Lowercase 64-hex SHA-256 digest of the SQLiteMigrationSet/1.0.0 JSON manifest bytes."
   type        = string
-  default     = "8260bbf4cffe00f37b8ec70da5c19b81a78aee8518363cfc7177755606de5031"
+  default     = "337a422dd4318a27e9fdf55c60e28afb17e74264d68680f110c5dba904ded797"
   nullable    = false
 
   validation {
