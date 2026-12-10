@@ -1,0 +1,165 @@
+{
+  "apiVersion": "takosumi.com/v2.6",
+  "kind": "Repository",
+  "install": {
+    "modules": {
+      "deploy/takoform-edge-v1": {
+        "inputs": [
+          {
+            "name": "project_name",
+            "source": {
+              "kind": "capsule_name"
+            },
+            "role": "service_name",
+            "type": "string",
+            "format": "subdomain",
+            "label": {
+              "ja": "アプリ名",
+              "en": "App name"
+            },
+            "helper": {
+              "ja": "ワークスペース内で使うアプリの名前です。Vyline は非公式の LINE クライアントであり、Container 実行機能（Docker / Container ランタイム）を備えた Takoform ホストが必要です。",
+              "en": "The name of this app in your workspace. Vyline is an unofficial LINE client and requires a Takoform host with Container support (Docker / Container runtime)."
+            },
+            "advanced": true
+          },
+          {
+            "name": "access_passcode",
+            "source": {
+              "kind": "user"
+            },
+            "type": "string",
+            "secret": true,
+            "required": false,
+            "label": {
+              "ja": "アクセスパスコード（任意）",
+              "en": "Access passcode (optional)"
+            },
+            "helper": {
+              "ja": "設定すると、非公式 LINE クライアントのセッションを保護するログイン画面を前段 Worker に有効化します（未入力でもデプロイできます）。",
+              "en": "When set, protects your private LINE session behind a passcode login screen on the front Worker (optional; leave empty to disable)."
+            }
+          },
+          {
+            "name": "vyline_device",
+            "source": {
+              "kind": "user"
+            },
+            "type": "string",
+            "required": false,
+            "label": {
+              "ja": "LINE デバイス種別",
+              "en": "LINE device profile"
+            },
+            "helper": {
+              "ja": "Vyline が使用するデバイス種別です（既定値: IOSIPAD）。通常は変更不要です。",
+              "en": "Device profile used by Vyline (default: IOSIPAD). Leave default unless you need another profile."
+            },
+            "advanced": true
+          },
+          {
+            "name": "access_passcode_version",
+            "source": {
+              "kind": "module_default"
+            },
+            "type": "string",
+            "label": {
+              "ja": "パスコードローテーション世代",
+              "en": "Passcode rotation version"
+            },
+            "advanced": true
+          },
+          {
+            "name": "container_image",
+            "source": {
+              "kind": "module_default"
+            },
+            "type": "string",
+            "label": {
+              "ja": "コンテナイメージ（ダイジェスト固定）",
+              "en": "Container image (digest-pinned)"
+            },
+            "advanced": true
+          },
+          {
+            "name": "workload_revision",
+            "source": {
+              "kind": "module_default"
+            },
+            "type": "string",
+            "label": {
+              "ja": "ワークロードリビジョン",
+              "en": "Workload revision"
+            },
+            "advanced": true
+          },
+          {
+            "name": "worker_manifest_url",
+            "source": {
+              "kind": "module_default"
+            },
+            "type": "string",
+            "format": "url",
+            "label": {
+              "ja": "WorkerマニフェストURL",
+              "en": "Worker manifest URL"
+            },
+            "advanced": true
+          },
+          {
+            "name": "worker_manifest_sha256",
+            "source": {
+              "kind": "module_default"
+            },
+            "type": "string",
+            "label": {
+              "ja": "WorkerマニフェストSHA-256",
+              "en": "Worker manifest SHA-256"
+            },
+            "advanced": true
+          }
+        ],
+        "interfaces": [
+          {
+            "key": "launcher",
+            "name": "vyline.launcher",
+            "spec": {
+              "type": "interface.ui.surface",
+              "version": "1",
+              "document": {
+                "launcher": true,
+                "display": {
+                  "title": "Vyline"
+                }
+              },
+              "inputs": {
+                "url": {
+                  "source": "output",
+                  "outputName": "launch_url",
+                  "outputType": "url"
+                }
+              },
+              "access": {
+                "visibility": "workspace"
+              }
+            },
+            "bindingRequests": [
+              {
+                "key": "installer",
+                "subject": {
+                  "source": "installing_principal"
+                },
+                "permissions": [
+                  "ui.open"
+                ],
+                "delivery": {
+                  "type": "none"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

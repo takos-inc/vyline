@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "tcs.repo/v1",
+  "id": "vyline",
+  "modulePath": "deploy/takoform-edge-v1",
+  "kind": "worker",
+  "surface": "service",
+  "provider": "edge",
+  "category": "social",
+  "tags": ["social", "messaging", "line", "container"],
+  "suggestedName": "vyline",
+  "name": {
+    "ja": "Vyline",
+    "en": "Vyline"
+  },
+  "description": {
+    "ja": "非公式の LINE Web・デスクトップクライアントです。動作には Container 実行機能（Docker / Container ランタイム）を備えた Takoform ホストが必要です。",
+    "en": "An unofficial LINE web and desktop client. Requires a Takoform host with Container support (Docker / Container runtime)."
+  },
+  "badge": {
+    "ja": "Container必須",
+    "en": "Container"
+  },
+  "iconUrl": "logo/assets/color/512.png"
+}
