@@ -3,8 +3,8 @@
   "files": [
     {
       "path": "index.mjs",
-      "url": "https://raw.githubusercontent.com/takos-inc/vyline/d486883e46a74e5a7cfc85da927387b04b7647cb/deploy/takoform-edge-v1/artifacts/worker/index.mjs",
-      "sha256": "5dc4f9deb1d85a1deb7f27c5156fa3ca9249ad81fd4d9a0fc30db2db1ba70e11",
+      "url": "https://raw.githubusercontent.com/takos-inc/vyline/4e078077251d5d4fdb0d554d49462294791f3af4/deploy/takoform-edge-v1/artifacts/worker/index.mjs",
+      "sha256": "e920d613d9a2312ce61ef0516de7c4e6dad6a5673c8c655b70a6fc65fedd1552",
       "mediaType": "application/javascript+module"
     }
   ]
