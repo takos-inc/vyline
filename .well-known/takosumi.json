@@ -18,10 +18,26 @@
               "en": "App name"
             },
             "helper": {
-              "ja": "ワークスペース内で使うアプリの名前です。Vyline は非公式の LINE クライアントであり、Container 実行機能（Docker / Container ランタイム）を備えた Takoform ホストが必要です。",
-              "en": "The name of this app in your workspace. Vyline is an unofficial LINE client and requires a Takoform host with Container support (Docker / Container runtime)."
+              "ja": "ワークスペース内で使うアプリの名前です。Vyline は非公式の LINE Web クライアントで、コンテナ不要の Edge 1.0 構成で動作します。",
+              "en": "The name of this app in your workspace. Vyline is an unofficial LINE web client running natively on portable Edge 1.0 with zero containers."
             },
             "advanced": true
+          },
+          {
+            "name": "enable_background_sync",
+            "source": {
+              "kind": "user"
+            },
+            "type": "boolean",
+            "required": false,
+            "label": {
+              "ja": "バックグラウンド常駐同期を有効にする",
+              "en": "Enable background sync (Cron)"
+            },
+            "helper": {
+              "ja": "既定は OFF です。OFF の場合は Cron トリガーを作成せず、ブラウザを閉じている間の待機コストは発生しません（画面を開いている間は自動同期されます）。ON にすると閉じている間も定期的に新着を取得します。",
+              "en": "Default is OFF (no Cron trigger provisioned, $0 idle cost while the browser is closed; messages sync on demand when open). Turn ON to periodically fetch updates in the background."
+            }
           },
           {
             "name": "access_passcode",
@@ -36,9 +52,26 @@
               "en": "Access passcode (optional)"
             },
             "helper": {
-              "ja": "設定すると、非公式 LINE クライアントのセッションを保護するログイン画面を前段 Worker に有効化します（未入力でもデプロイできます）。",
-              "en": "When set, protects your private LINE session behind a passcode login screen on the front Worker (optional; leave empty to disable)."
+              "ja": "設定すると、非公式 LINE クライアントのセッションを保護するログイン画面を有効化します（未入力でもデプロイできます）。",
+              "en": "When set, protects your private LINE session behind a passcode login screen (optional; leave empty to disable)."
             }
+          },
+          {
+            "name": "background_sync_cron",
+            "source": {
+              "kind": "user"
+            },
+            "type": "string",
+            "required": false,
+            "label": {
+              "ja": "バックグラウンド同期の間隔（Cron）",
+              "en": "Background sync schedule (Cron)"
+            },
+            "helper": {
+              "ja": "バックグラウンド常駐同期が ON のときだけ使われる 5 フィールド UTC Cron 式です（既定値: */5 * * * *）。",
+              "en": "Five-field UTC cron expression used only when background sync is enabled (default: */5 * * * *)."
+            },
+            "advanced": true
           },
           {
             "name": "vyline_device",
@@ -58,38 +91,32 @@
             "advanced": true
           },
           {
-            "name": "access_passcode_version",
+            "name": "encryption_key",
             "source": {
-              "kind": "module_default"
+              "kind": "user"
             },
             "type": "string",
+            "secret": true,
+            "required": false,
             "label": {
-              "ja": "パスコードローテーション世代",
-              "en": "Passcode rotation version"
+              "ja": "データ暗号化キー（任意）",
+              "en": "Data encryption key (optional)"
+            },
+            "helper": {
+              "ja": "SQLite に保存する LINE 認証情報と E2EE 鍵の暗号化キーです。未入力の場合は自動で安全な乱数キーを生成します。",
+              "en": "Key used to encrypt stored LINE tokens and E2EE keys in SQLite. Automatically generated when omitted."
             },
             "advanced": true
           },
           {
-            "name": "container_image",
+            "name": "private_inputs_version",
             "source": {
               "kind": "module_default"
             },
             "type": "string",
             "label": {
-              "ja": "コンテナイメージ（ダイジェスト固定）",
-              "en": "Container image (digest-pinned)"
-            },
-            "advanced": true
-          },
-          {
-            "name": "workload_revision",
-            "source": {
-              "kind": "module_default"
-            },
-            "type": "string",
-            "label": {
-              "ja": "ワークロードリビジョン",
-              "en": "Workload revision"
+              "ja": "シークレットローテーション世代",
+              "en": "Secret rotation version"
             },
             "advanced": true
           },
@@ -115,6 +142,56 @@
             "label": {
               "ja": "WorkerマニフェストSHA-256",
               "en": "Worker manifest SHA-256"
+            },
+            "advanced": true
+          },
+          {
+            "name": "assets_manifest_url",
+            "source": {
+              "kind": "module_default"
+            },
+            "type": "string",
+            "format": "url",
+            "label": {
+              "ja": "静的アセットマニフェストURL",
+              "en": "Static assets manifest URL"
+            },
+            "advanced": true
+          },
+          {
+            "name": "assets_manifest_sha256",
+            "source": {
+              "kind": "module_default"
+            },
+            "type": "string",
+            "label": {
+              "ja": "静的アセットマニフェストSHA-256",
+              "en": "Static assets manifest SHA-256"
+            },
+            "advanced": true
+          },
+          {
+            "name": "schema_manifest_url",
+            "source": {
+              "kind": "module_default"
+            },
+            "type": "string",
+            "format": "url",
+            "label": {
+              "ja": "SQLiteスキーママニフェストURL",
+              "en": "SQLite schema manifest URL"
+            },
+            "advanced": true
+          },
+          {
+            "name": "schema_manifest_sha256",
+            "source": {
+              "kind": "module_default"
+            },
+            "type": "string",
+            "label": {
+              "ja": "SQLiteスキーママニフェストSHA-256",
+              "en": "SQLite schema manifest SHA-256"
             },
             "advanced": true
           }

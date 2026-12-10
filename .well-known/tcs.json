@@ -6,19 +6,19 @@
   "surface": "service",
   "provider": "edge",
   "category": "social",
-  "tags": ["social", "messaging", "line", "container"],
+  "tags": ["social", "messaging", "line", "edge"],
   "suggestedName": "vyline",
   "name": {
     "ja": "Vyline",
     "en": "Vyline"
   },
   "description": {
-    "ja": "非公式の LINE Web・デスクトップクライアントです。動作には Container 実行機能（Docker / Container ランタイム）を備えた Takoform ホストが必要です。",
-    "en": "An unofficial LINE web and desktop client. Requires a Takoform host with Container support (Docker / Container runtime)."
+    "ja": "コンテナ不要の純粋 Edge 構成で動く非公式 LINE Web クライアントです。バックグラウンド常駐同期は既定 OFF（待機コストゼロ）で、設定画面および配備設定からいつでも ON/OFF を切り替えられます（音声・ビデオ通話は Edge 構成では非対応）。",
+    "en": "An unofficial LINE web client running natively on portable Edge 1.0 with zero containers. Background sync defaults to OFF ($0 idle cost) and can be toggled ON/OFF anytime in settings or deployment inputs (voice/video calls are unavailable in Edge mode)."
   },
   "badge": {
-    "ja": "Container必須",
-    "en": "Container"
+    "ja": "Edge完結",
+    "en": "Edge"
   },
   "iconUrl": "logo/assets/color/512.png"
 }

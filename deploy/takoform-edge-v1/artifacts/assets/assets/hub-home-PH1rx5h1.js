@@ -1,0 +1,1 @@
+import{j as t}from"./vendor-react-C1VmnoEz.js";import{WhatsNewView as o}from"./whats-new-view-DaThDRLs.js";import"./index-CjRh8bcB.js";import"./vendor-i18n-D5gwBDer.js";import"./vendor-state-CwjfjCCJ.js";import"./vendor-utils-DYhUdvxb.js";import"./vendor-router-C6JDKAOP.js";function n(){return t.jsx(o,{mode:"startup"})}export{n as HubHome};

@@ -2064,6 +2064,26 @@ export const api = {
         `/settings/accounts/${encodeURIComponent(mid)}/setup`,
         { step, settings },
       ),
+    backgroundSync: () =>
+      request<{
+        ok: boolean;
+        enabled: boolean;
+        cronProvisioned: boolean;
+        cronExpression: string;
+        lastSyncAt: string | null;
+        mode?: string;
+        error?: string;
+      }>("GET", "/settings/background-sync"),
+    setBackgroundSync: (enabled: boolean) =>
+      request<{
+        ok: boolean;
+        enabled: boolean;
+        cronProvisioned: boolean;
+        cronExpression: string;
+        lastSyncAt: string | null;
+        mode?: string;
+        error?: string;
+      }>("PUT", "/settings/background-sync", { enabled }),
   },
   handoff: {
     inspect: (mid: string, archiveBase64: string) =>

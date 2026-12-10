@@ -10,47 +10,39 @@ variable "project_name" {
   }
 }
 
-variable "container_image" {
-  description = "Digest-pinned OCI container image for Vyline (requires a Takoform host with Container support)."
-  type        = string
-  default     = "ghcr.io/nezumi0627/vyline:latest@sha256:f174b62c6242f1629af836ab68400f106fb5030431f3137a6afdbd35d61ac56a"
+variable "enable_background_sync" {
+  description = "Provision an optional periodic WorkerCronTrigger for background LINE message sync while the browser is closed. Defaults to false ($0 idle cost)."
+  type        = bool
+  default     = false
   nullable    = false
-
-  validation {
-    condition = (
-      length(var.container_image) <= 512 &&
-      can(regex("^[A-Za-z0-9.-]+(:[0-9]+)?/[^@[:space:]]+@sha256:[0-9a-f]{64}$", var.container_image))
-    )
-    error_message = "container_image must be a digest-pinned OCI image reference with an explicit registry and @sha256:<64-lowercase-hex>."
-  }
 }
 
-variable "workload_revision" {
-  description = "Caller-assigned Container workload revision identifier."
+variable "background_sync_cron" {
+  description = "Five-field UTC cron schedule used when enable_background_sync is true."
   type        = string
-  default     = "v1"
+  default     = "*/5 * * * *"
   nullable    = false
 
   validation {
-    condition     = can(regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$", var.workload_revision))
-    error_message = "workload_revision must start with an ASCII letter or digit and contain 1-128 characters from [A-Za-z0-9._-]."
+    condition     = length(var.background_sync_cron) >= 9 && length(var.background_sync_cron) <= 64 && can(regex("^[^[:space:]]+ [^[:space:]]+ [^[:space:]]+ [^[:space:]]+ [^[:space:]]+$", var.background_sync_cron))
+    error_message = "background_sync_cron must be a valid five-field UTC cron expression (9-64 ASCII characters)."
   }
 }
 
 variable "vyline_device" {
-  description = "LINE device profile passed to Vyline via VYLINE_DEVICE."
+  description = "LINE device profile used by the Vyline Edge Worker (default: IOSIPAD)."
   type        = string
   default     = "IOSIPAD"
   nullable    = false
 
   validation {
-    condition     = can(regex("^[A-Z0-9_]{1,64}$", var.vyline_device))
-    error_message = "vyline_device must be 1-64 uppercase ASCII letters, digits, or underscores."
+    condition     = contains(["IOSIPAD", "IOS", "ANDROIDSECONDARY", "DESKTOPWIN", "DESKTOPMAC"], var.vyline_device)
+    error_message = "vyline_device must be one of IOSIPAD, IOS, ANDROIDSECONDARY, DESKTOPWIN, or DESKTOPMAC."
   }
 }
 
 variable "access_passcode" {
-  description = "Optional access passcode to gate non-/healthz requests on the front Worker behind a login page. Leave empty to disable."
+  description = "Optional access passcode to gate Vyline behind a login screen. Leave empty to disable."
   type        = string
   default     = ""
   sensitive   = true
@@ -62,22 +54,35 @@ variable "access_passcode" {
   }
 }
 
-variable "access_passcode_version" {
-  description = "Non-empty rotation version tag for ACCESS_PASSCODE Write-Only secret delivery when access_passcode is set."
+variable "encryption_key" {
+  description = "Optional symmetric encryption key (at least 16 chars) for encrypting stored LINE tokens and E2EE keys in SQLite. Auto-generated when omitted."
+  type        = string
+  default     = ""
+  sensitive   = true
+  nullable    = false
+
+  validation {
+    condition     = length(trimspace(var.encryption_key)) == 0 || (length(trimspace(var.encryption_key)) >= 16 && length(var.encryption_key) <= 512)
+    error_message = "encryption_key must be empty (auto-generated) or 16-512 characters."
+  }
+}
+
+variable "private_inputs_version" {
+  description = "Non-empty rotation version tag for Write-Only Worker secrets (ENCRYPTION_KEY and optional ACCESS_PASSCODE)."
   type        = string
   default     = "1"
   nullable    = false
 
   validation {
-    condition     = trimspace(var.access_passcode_version) != "" && length(var.access_passcode_version) <= 128
-    error_message = "access_passcode_version must be a non-empty string of at most 128 characters."
+    condition     = trimspace(var.private_inputs_version) != "" && length(var.private_inputs_version) <= 128
+    error_message = "private_inputs_version must be a non-empty string of at most 128 characters."
   }
 }
 
 variable "worker_manifest_url" {
   description = "Public HTTPS URL of the immutable WorkerBundle/1.0.0 JSON manifest (direct HTTP 200, zero redirects, identity encoding)."
   type        = string
-  default     = "https://raw.githubusercontent.com/takos-inc/vyline/19e0f684f3599cfc323f4e378b118104a7eddc45/deploy/takoform-edge-v1/artifacts/worker-manifest.json"
+  default     = "https://raw.githubusercontent.com/takos-inc/vyline/0000000000000000000000000000000000000000/deploy/takoform-edge-v1/artifacts/worker-manifest.json"
   nullable    = false
 
   validation {
@@ -94,11 +99,69 @@ variable "worker_manifest_url" {
 variable "worker_manifest_sha256" {
   description = "Lowercase 64-hex SHA-256 digest of the WorkerBundle/1.0.0 JSON manifest bytes."
   type        = string
-  default     = "aad0b86a95fe4a3918d576f809ef1dd5cb2fc1ac8cf4089597ce28d350b49c5a"
+  default     = "7a1bbaa1fd42bcf3134616143e35d2f9a4dbf8fab804080428b3991ba5a75373"
   nullable    = false
 
   validation {
     condition     = can(regex("^[0-9a-f]{64}$", var.worker_manifest_sha256))
     error_message = "worker_manifest_sha256 must be a 64-character lowercase hexadecimal SHA-256 digest."
+  }
+}
+
+variable "assets_manifest_url" {
+  description = "Public HTTPS URL of the immutable StaticAssetBundle/1.0.0 JSON manifest (direct HTTP 200, zero redirects, identity encoding)."
+  type        = string
+  default     = "https://raw.githubusercontent.com/takos-inc/vyline/0000000000000000000000000000000000000000/deploy/takoform-edge-v1/artifacts/assets-manifest.json"
+  nullable    = false
+
+  validation {
+    condition = (
+      length(var.assets_manifest_url) <= 8192 &&
+      can(regex("^https://[A-Za-z0-9][A-Za-z0-9.-]*\\.[A-Za-z0-9-]+(/[^?#[:space:]]*)?$", var.assets_manifest_url)) &&
+      !can(regex("^https://[0-9]+(\\.[0-9]+){3}(/|$)", var.assets_manifest_url)) &&
+      !can(regex("^https://[^/:?#]+\\.(localhost|local|internal|lan|home\\.arpa|test|invalid|example)(/|$)", lower(var.assets_manifest_url)))
+    )
+    error_message = "assets_manifest_url must be a public-DNS https URL with no port, credentials, query, or fragment."
+  }
+}
+
+variable "assets_manifest_sha256" {
+  description = "Lowercase 64-hex SHA-256 digest of the StaticAssetBundle/1.0.0 JSON manifest bytes."
+  type        = string
+  default     = "9955e2ff6320d1b0ef6d01d0508b0330214a8a558c42fdca10559b37bf956b02"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[0-9a-f]{64}$", var.assets_manifest_sha256))
+    error_message = "assets_manifest_sha256 must be a 64-character lowercase hexadecimal SHA-256 digest."
+  }
+}
+
+variable "schema_manifest_url" {
+  description = "Public HTTPS URL of the immutable SQLiteMigrationSet/1.0.0 JSON manifest (direct HTTP 200, zero redirects, identity encoding)."
+  type        = string
+  default     = "https://raw.githubusercontent.com/takos-inc/vyline/0000000000000000000000000000000000000000/deploy/takoform-edge-v1/artifacts/schema-manifest.json"
+  nullable    = false
+
+  validation {
+    condition = (
+      length(var.schema_manifest_url) <= 8192 &&
+      can(regex("^https://[A-Za-z0-9][A-Za-z0-9.-]*\\.[A-Za-z0-9-]+(/[^?#[:space:]]*)?$", var.schema_manifest_url)) &&
+      !can(regex("^https://[0-9]+(\\.[0-9]+){3}(/|$)", var.schema_manifest_url)) &&
+      !can(regex("^https://[^/:?#]+\\.(localhost|local|internal|lan|home\\.arpa|test|invalid|example)(/|$)", lower(var.schema_manifest_url)))
+    )
+    error_message = "schema_manifest_url must be a public-DNS https URL with no port, credentials, query, or fragment."
+  }
+}
+
+variable "schema_manifest_sha256" {
+  description = "Lowercase 64-hex SHA-256 digest of the SQLiteMigrationSet/1.0.0 JSON manifest bytes."
+  type        = string
+  default     = "8260bbf4cffe00f37b8ec70da5c19b81a78aee8518363cfc7177755606de5031"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[0-9a-f]{64}$", var.schema_manifest_sha256))
+    error_message = "schema_manifest_sha256 must be a 64-character lowercase hexadecimal SHA-256 digest."
   }
 }

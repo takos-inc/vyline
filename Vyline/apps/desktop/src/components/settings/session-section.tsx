@@ -47,6 +47,13 @@ function formatTokenSchedule(timestamp: number, locale: string): string {
   return uiText("{{time}}（約{{relative}}）", { time: absolute, relative });
 }
 
+interface BackgroundSyncState {
+  enabled: boolean;
+  cronProvisioned: boolean;
+  cronExpression: string;
+  lastSyncAt: string | null;
+}
+
 export function SessionSection() {
   const accountId = useStore((s) => s.accountId);
   const selfMid = useStore((s) => s.self.mid);
@@ -54,6 +61,30 @@ export function SessionSection() {
   const [session, setSession] = useState<SavedSession | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [bgSync, setBgSync] = useState<BackgroundSyncState | null>(null);
+  const [bgSaving, setBgSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void api.settings
+      .backgroundSync()
+      .then((res) => {
+        if (!cancelled && res.ok) {
+          setBgSync({
+            enabled: res.enabled,
+            cronProvisioned: res.cronProvisioned,
+            cronExpression: res.cronExpression,
+            lastSyncAt: res.lastSyncAt,
+          });
+        }
+      })
+      .catch(() => {
+        // Non-Edge backend without background-sync endpoint: hide Edge cost-control card.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!accountId) return;
@@ -71,6 +102,34 @@ export function SessionSection() {
       cancelled = true;
     };
   }, [accountId, selfMid]);
+
+  const toggleBackgroundSync = async () => {
+    if (!bgSync || bgSaving) return;
+    const nextEnabled = !bgSync.enabled;
+    setBgSaving(true);
+    setMessage(null);
+    try {
+      const res = await api.settings.setBackgroundSync(nextEnabled);
+      if (!res.ok) throw new Error(res.error ?? uiText("常駐同期の設定保存に失敗しました"));
+      setBgSync({
+        enabled: res.enabled,
+        cronProvisioned: res.cronProvisioned,
+        cronExpression: res.cronExpression,
+        lastSyncAt: res.lastSyncAt,
+      });
+      setMessage(
+        res.enabled
+          ? uiText("バックグラウンド常駐同期を ON にしました")
+          : uiText("バックグラウンド常駐同期を OFF にしました（待機コストゼロ）"),
+      );
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : uiText("常駐同期の設定保存に失敗しました"),
+      );
+    } finally {
+      setBgSaving(false);
+    }
+  };
 
   const saveRefreshLead = async (seconds: number) => {
     const mid = session?.mid ?? selfMid;
@@ -160,6 +219,64 @@ export function SessionSection() {
           </span>
         </Row>
       </Card>
+      {bgSync && (
+        <div className="mt-4">
+          <Card>
+            <Row
+              title={uiText("常駐バックグラウンド同期（Edge）")}
+              desc={uiText(
+                "OFF にするとブラウザを閉じている間の定期実行が止まり、待機コストがゼロになります。画面を開いている間は自動で新着同期されます。",
+              )}
+            >
+              <button
+                type="button"
+                role="switch"
+                aria-label={uiText("常駐バックグラウンド同期の切り替え")}
+                aria-checked={bgSync.enabled}
+                disabled={bgSaving}
+                onClick={() => void toggleBackgroundSync()}
+                className={cn(
+                  "relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-50",
+                  bgSync.enabled ? "bg-[var(--vy-accent)]" : "bg-[var(--vy-border)]",
+                )}
+              >
+                <span
+                  className={cn(
+                    "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                    bgSync.enabled ? "translate-x-6" : "translate-x-1",
+                  )}
+                />
+              </button>
+            </Row>
+            <Row
+              title={uiText("Cron スケジュール状態")}
+              desc={
+                bgSync.cronProvisioned
+                  ? uiText("配備側で定期トリガーが有効です（{{cron}}）", {
+                      cron: bgSync.cronExpression,
+                    })
+                  : uiText(
+                      "配備設定の enable_background_sync が OFF のため Cron トリガー未作成です（コスト最小設定）。タブを閉じた状態で定期同期を動かすには、配備設定でも enable_background_sync = true を有効にしてください。",
+                    )
+              }
+            >
+              <span className="text-xs font-medium text-[var(--vy-text-dim)]">
+                {bgSync.cronProvisioned ? bgSync.cronExpression : uiText("未作成 (OFF)")}
+              </span>
+            </Row>
+            <Row
+              title={uiText("最終バックグラウンド同期")}
+              desc={uiText("定期同期が最後に完了した時刻です")}
+            >
+              <span className="text-xs text-[var(--vy-text-dim)]">
+                {bgSync.lastSyncAt
+                  ? new Date(bgSync.lastSyncAt).toLocaleString(getIntlLocale())
+                  : uiText("未実行")}
+              </span>
+            </Row>
+          </Card>
+        </div>
+      )}
       {message && <p className="mt-3 text-xs text-[var(--vy-text-dim)]">{message}</p>}
     </Section>
   );
