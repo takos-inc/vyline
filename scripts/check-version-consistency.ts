@@ -26,7 +26,7 @@ if (
   failures.push("UPDATE_NOTES のタイトルまたは項目が未記入です");
 if (!changelog.includes(`## [${version}]`))
   failures.push(`CHANGELOG.md に ## [${version}] のリリース項目がありません`);
-for (const path of ["README.src.md", "README.en.src.md", "README.md", "README.en.md"]) {
+for (const path of ["README.src.md", "README.ja.src.md", "README.md", "README.ja.md"]) {
   const escaped = badgeVersion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   if (!new RegExp(`badge/version-${escaped}-[\\da-f]{6}`, "i").test(read(path)))
     failures.push(`${path} のバージョンバッジが ${version} と不一致です`);

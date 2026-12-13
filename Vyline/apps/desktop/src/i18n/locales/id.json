@@ -1043,5 +1043,21 @@
   "表示とトーク": "表示とトーク",
   "プライバシーとデータ": "プライバシーとデータ",
   "拡張と詳細": "拡張と詳細",
-  "設定に戻る": "設定に戻る"
+  "設定に戻る": "設定に戻る",
+  "セッション情報の読み込みに失敗しました": "Gagal memuat informasi sesi",
+  "常駐同期の設定保存に失敗しました": "Gagal menyimpan pengaturan sinkronisasi latar belakang",
+  "バックグラウンド常駐同期を ON にしました": "Sinkronisasi latar belakang diaktifkan",
+  "常駐同期設定を ON に保存しました（配備側で enable_background_sync = true を有効にするまで Cron は実行されません）": "Sinkronisasi latar belakang disimpan sebagai AKTIF (Cron tidak akan berjalan sampai enable_background_sync = true diaktifkan di pengaturan deployment)",
+  "バックグラウンド常駐同期を OFF にしました（待機コストゼロ）": "Sinkronisasi latar belakang dimatikan (biaya siaga nol)",
+  "常駐バックグラウンド同期（Edge）": "Sinkronisasi Latar Belakang (Edge)",
+  "OFF にするとブラウザを閉じている間の定期実行が止まり、待機コストがゼロになります。画面を開いている間は自動で新着同期されます。": "Saat NONAKTIF, sinkronisasi terjadwal berhenti ketika tab browser ditutup dengan biaya siaga nol. Pesan tetap tersinkron otomatis saat terbuka.",
+  "常駐バックグラウンド同期の切り替え": "Alihkan sinkronisasi latar belakang",
+  "Cron スケジュール状態": "Status jadwal Cron",
+  "配備側で定期トリガーが有効です（{{cron}}）": "Pemicu terjadwal aktif di deployment ({{cron}})",
+  "配備設定の enable_background_sync が OFF のため Cron トリガー未作成です（コスト最小設定）。タブを閉じた状態で定期同期を動かすには、配備設定でも enable_background_sync = true を有効にしてください。": "Pemicu Cron belum dibuat karena enable_background_sync NONAKTIF di pengaturan deployment (biaya minimum). Aktifkan enable_background_sync = true di pengaturan deployment untuk menjalankan sinkronisasi terjadwal saat tab ditutup.",
+  "未作成 (OFF)": "Belum dibuat (OFF)",
+  "最終バックグラウンド同期": "Sinkronisasi latar belakang terakhir",
+  "定期同期が最後に完了した時刻です": "Waktu terakhir sinkronisasi terjadwal selesai",
+  "未実行": "Belum dijalankan",
+  "この設定は ON ですが、配備側の enable_background_sync が OFF のためタブを閉じた状態での定期実行は行われません。": "Pengaturan ini AKTIF, tetapi enable_background_sync di deployment NONAKTIF sehingga sinkronisasi terjadwal tidak berjalan saat tab browser ditutup."
 }

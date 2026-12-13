@@ -1043,5 +1043,21 @@
   "表示とトーク": "表示とトーク",
   "プライバシーとデータ": "プライバシーとデータ",
   "拡張と詳細": "拡張と詳細",
-  "設定に戻る": "設定に戻る"
+  "設定に戻る": "設定に戻る",
+  "セッション情報の読み込みに失敗しました": "Falha ao carregar informações da sessão",
+  "常駐同期の設定保存に失敗しました": "Falha ao salvar a configuração de sincronização em segundo plano",
+  "バックグラウンド常駐同期を ON にしました": "Sincronização em segundo plano ativada",
+  "常駐同期設定を ON に保存しました（配備側で enable_background_sync = true を有効にするまで Cron は実行されません）": "Sincronização em segundo plano salva como ATIVADA (o Cron não será executado até que enable_background_sync = true seja ativado no deploy)",
+  "バックグラウンド常駐同期を OFF にしました（待機コストゼロ）": "Sincronização em segundo plano desativada (custo ocioso zero)",
+  "常駐バックグラウンド同期（Edge）": "Sincronização em segundo plano (Edge)",
+  "OFF にするとブラウザを閉じている間の定期実行が止まり、待機コストがゼロになります。画面を開いている間は自動で新着同期されます。": "Quando DESATIVADA, a sincronização agendada para enquanto a aba está fechada com custo ocioso zero. As mensagens continuam sincronizando enquanto aberta.",
+  "常駐バックグラウンド同期の切り替え": "Alternar sincronização em segundo plano",
+  "Cron スケジュール状態": "Status do agendamento Cron",
+  "配備側で定期トリガーが有効です（{{cron}}）": "O gatilho agendado está habilitado no deploy ({{cron}})",
+  "配備設定の enable_background_sync が OFF のため Cron トリガー未作成です（コスト最小設定）。タブを閉じた状態で定期同期を動かすには、配備設定でも enable_background_sync = true を有効にしてください。": "Nenhum gatilho Cron foi provisionado porque enable_background_sync está desativado no deploy (custo mínimo). Ative enable_background_sync = true no deploy para sincronizar com a aba fechada.",
+  "未作成 (OFF)": "Não provisionado (OFF)",
+  "最終バックグラウンド同期": "Última sincronização em segundo plano",
+  "定期同期が最後に完了した時刻です": "Horário da última sincronização agendada concluída",
+  "未実行": "Ainda não executado",
+  "この設定は ON ですが、配備側の enable_background_sync が OFF のためタブを閉じた状態での定期実行は行われません。": "Esta opção está ATIVADA, mas enable_background_sync está desativado no deploy, portanto a sincronização agendada não será executada com a aba fechada."
 }

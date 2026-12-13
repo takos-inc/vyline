@@ -36,7 +36,7 @@ if (!new RegExp(`^## \\[?${next.replaceAll(".", "\\.")}\\]?`, "m").test(changelo
 }
 const releaseLabelJa = next.includes("-") ? "プレリリース" : "安定版";
 const releaseLabelEn = next.includes("-") ? "Pre-release" : "Stable";
-const readmes = ["README.src.md", "README.en.src.md"].map((path) => {
+const readmes = ["README.src.md", "README.ja.src.md"].map((path) => {
   const original = read(path);
   if (!/badge\/version-[\w.-]+-[\da-f]{6}/i.test(original))
     throw new Error(`${path} のバージョンバッジが見つかりません`);

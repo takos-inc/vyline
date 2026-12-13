@@ -1043,5 +1043,21 @@
   "表示とトーク": "表示とトーク",
   "プライバシーとデータ": "プライバシーとデータ",
   "拡張と詳細": "拡張と詳細",
-  "設定に戻る": "設定に戻る"
+  "設定に戻る": "設定に戻る",
+  "セッション情報の読み込みに失敗しました": "Sitzungsinformationen konnten nicht geladen werden",
+  "常駐同期の設定保存に失敗しました": "Einstellung für Hintergrundsynchronisierung konnte nicht gespeichert werden",
+  "バックグラウンド常駐同期を ON にしました": "Hintergrundsynchronisierung aktiviert",
+  "常駐同期設定を ON に保存しました（配備側で enable_background_sync = true を有効にするまで Cron は実行されません）": "Hintergrundsynchronisierung als EIN gespeichert (Cron wird erst ausgeführt, wenn enable_background_sync = true im Deployment aktiviert ist)",
+  "バックグラウンド常駐同期を OFF にしました（待機コストゼロ）": "Hintergrundsynchronisierung deaktiviert (keine Leerlaufkosten)",
+  "常駐バックグラウンド同期（Edge）": "Hintergrundsynchronisierung (Edge)",
+  "OFF にするとブラウザを閉じている間の定期実行が止まり、待機コストがゼロになります。画面を開いている間は自動で新着同期されます。": "Wenn AUS, stoppt die geplante Synchronisierung bei geschlossenem Browser-Tab ohne Leerlaufkosten. Bei geöffnetem Tab wird weiterhin automatisch synchronisiert.",
+  "常駐バックグラウンド同期の切り替え": "Hintergrundsynchronisierung umschalten",
+  "Cron スケジュール状態": "Cron-Zeitplanstatus",
+  "配備側で定期トリガーが有効です（{{cron}}）": "Geplanter Trigger ist im Deployment eingerichtet ({{cron}})",
+  "配備設定の enable_background_sync が OFF のため Cron トリガー未作成です（コスト最小設定）。タブを閉じた状態で定期同期を動かすには、配備設定でも enable_background_sync = true を有効にしてください。": "Kein Cron-Trigger eingerichtet, da enable_background_sync im Deployment auf OFF steht (minimale Kosten). Setzen Sie enable_background_sync = true im Deployment für geplante Synchronisierung bei geschlossenem Tab.",
+  "未作成 (OFF)": "Nicht eingerichtet (OFF)",
+  "最終バックグラウンド同期": "Letzte Hintergrundsynchronisierung",
+  "定期同期が最後に完了した時刻です": "Zeitpunkt der zuletzt abgeschlossenen geplanten Synchronisierung",
+  "未実行": "Noch nicht ausgeführt",
+  "この設定は ON ですが、配備側の enable_background_sync が OFF のためタブを閉じた状態での定期実行は行われません。": "Dieser Schalter ist EIN, aber enable_background_sync ist im Deployment AUS, sodass bei geschlossenem Tab keine geplante Synchronisierung erfolgt."
 }

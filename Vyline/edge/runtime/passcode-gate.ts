@@ -183,32 +183,37 @@ async function clearFailedAttempts(
 
 function renderUnlockHtml(nextPath: string, errorMessage?: string): string {
   const escapedNext = nextPath.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-  const errBlock = errorMessage
-    ? `<p style="color:#dc2626;font-size:13px;margin:0 0 12px;">${errorMessage.replace(/</g, "&lt;")}</p>`
+  const escapedError = errorMessage
+    ? errorMessage.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     : "";
+  const errBlock = escapedError ? `<p class="error" role="alert">${escapedError}</p>` : "";
   return `<!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Vyline: Passcode Required</title>
   <style>
-    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; font-family:system-ui,-apple-system,sans-serif; background:#0f172a; color:#f8fafc; }
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; font-family:system-ui,-apple-system,sans-serif; background:#0f172a; color:#f8fafc; }
     .card { width:100%; max-width:360px; padding:28px; border-radius:16px; background:#1e293b; box-shadow:0 20px 50px rgba(0,0,0,.35); }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
     h1 { margin:0 0 8px; font-size:20px; }
-    p.desc { margin:0 0 20px; font-size:13px; color:#94a3b8; line-height:1.5; }
-    input { width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#f8fafc; font-size:15px; margin-bottom:14px; }
-    button { width:100%; padding:11px; border:0; border-radius:10px; background:#06c755; color:#fff; font-weight:600; font-size:15px; cursor:pointer; }
+    p.desc { margin:0 0 20px; font-size:13px; color:#cbd5e1; line-height:1.5; }
+    p.error { margin:0 0 14px; padding:10px 12px; border-radius:10px; border:1px solid rgba(252,165,165,.35); background:rgba(127,29,29,.35); color:#fca5a5; font-size:13px; line-height:1.45; }
+    input { width:100%; box-sizing:border-box; padding:11px 12px; border-radius:10px; border:1px solid #475569; background:#0f172a; color:#f8fafc; font-size:15px; margin-bottom:14px; }
+    input:focus-visible, button:focus-visible { outline:2px solid #38bdf8; outline-offset:2px; }
+    button { width:100%; padding:11px; border:0; border-radius:10px; background:#06c755; color:#052e16; font-weight:700; font-size:15px; cursor:pointer; }
     button:hover { background:#05b04c; }
   </style>
 </head>
 <body>
   <form class="card" method="post" action="/_vyline/unlock">
     <h1>Vyline</h1>
-    <p class="desc">パスコードを入力してロックを解除してください。<br />Enter your access passcode to unlock.</p>
+    <p class="desc">Enter your access passcode to unlock.<br />パスコードを入力してロックを解除してください。</p>
     ${errBlock}
     <input type="hidden" name="next" value="${escapedNext}" />
-    <input type="password" name="passcode" placeholder="Passcode" autocomplete="current-password" autofocus required />
+    <label class="sr-only" for="vyline-passcode">Access passcode</label>
+    <input id="vyline-passcode" type="password" name="passcode" placeholder="Passcode" autocomplete="current-password" autofocus required />
     <button type="submit">Unlock</button>
   </form>
 </body>
@@ -269,7 +274,11 @@ export async function passcodeGateMiddleware(
     return next();
   }
 
-  if (pathname.startsWith("/api/") || pathname.startsWith("/auth/") || pathname.startsWith("/line/")) {
+  if (
+    pathname.startsWith("/api/") ||
+    pathname.startsWith("/auth/") ||
+    pathname.startsWith("/line/")
+  ) {
     return c.json({ ok: false, error: "Access passcode required" }, 401);
   }
 
