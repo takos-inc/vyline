@@ -37,7 +37,11 @@ function createStrictEdgeSql(): { db: Database; facade: EdgeSqlFacade } {
     }
     const stmt = db.query(sql);
     const trimmed = sql.trim().toUpperCase();
-    if (trimmed.startsWith("SELECT") || trimmed.startsWith("WITH") || trimmed.startsWith("PRAGMA")) {
+    if (
+      trimmed.startsWith("SELECT") ||
+      trimmed.startsWith("WITH") ||
+      trimmed.startsWith("PRAGMA")
+    ) {
       const rows = stmt.all(...(params as never[])) as Record<string, unknown>[];
       return { rows, rowsWritten: 0 };
     }
@@ -192,11 +196,7 @@ thriftCodec.def = def;
 function thriftReply(methodName: string, successStruct: unknown, protocolKey: 3 | 4 = 4): Response {
   const proto = Protocols[protocolKey];
   // Encode a REPLY struct where field 0 is success
-  const bytes = thriftCodec.writeThrift(
-    [[12, 0, successStruct as never]],
-    methodName,
-    proto,
-  );
+  const bytes = thriftCodec.writeThrift([[12, 0, successStruct as never]], methodName, proto);
   return new Response(new Uint8Array(bytes), {
     status: 200,
     headers: { "content-type": "application/x-thrift" },
@@ -287,7 +287,7 @@ describe("Vyline Edge 1.0 Worker & Runtime", () => {
     expect(uiBlocked.status).toBe(302);
     expect(uiBlocked.headers.get("location")).toBe("/_vyline/unlock?next=%2Fchat");
 
-    // Wrong passcode -> 401
+    // Wrong passcode via JSON -> 401
     const wrong = await app.fetch(
       new Request("https://vyline.test/_vyline/unlock", {
         method: "POST",
@@ -297,6 +297,23 @@ describe("Vyline Edge 1.0 Worker & Runtime", () => {
       env,
     );
     expect(wrong.status).toBe(401);
+
+    // Wrong passcode via HTML form -> 401 with accessible alert & label
+    const wrongForm = await app.fetch(
+      new Request("https://vyline.test/_vyline/unlock", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: "passcode=wrong&next=/chat",
+      }),
+      env,
+    );
+    expect(wrongForm.status).toBe(401);
+    const wrongHtml = await wrongForm.text();
+    expect(wrongHtml).toContain('role="alert"');
+    expect(wrongHtml).toContain(
+      '<label class="sr-only" for="vyline-passcode">Access passcode</label>',
+    );
+    expect(wrongHtml).toContain('id="vyline-passcode"');
 
     // Correct passcode with open-redirect attempt -> sanitizes next to "/" and sets HttpOnly Secure cookie
     const okForm = await app.fetch(
@@ -612,7 +629,10 @@ describe("Vyline Edge 1.0 Worker & Runtime", () => {
 
     // 7. Events poll drains the new incoming message event
     const pollRes = (await (
-      await app.fetch(new Request("https://vyline.test/api/line/acct1/fetchOperations?cursor=0"), env)
+      await app.fetch(
+        new Request("https://vyline.test/api/line/acct1/fetchOperations?cursor=0"),
+        env,
+      )
     ).json()) as { ok: boolean; cursor: number; events: Array<{ kind: string }> };
     expect(pollRes.ok).toBe(true);
     expect(pollRes.cursor).toBeGreaterThan(0);
@@ -686,13 +706,17 @@ describe("Vyline Edge 1.0 Worker & Runtime", () => {
 
     // Disallowed host -> 400
     const bad = await app.fetch(
-      new Request("https://vyline.test/api/cdn/line?u=" + encodeURIComponent("https://evil.example.com/a.png")),
+      new Request(
+        "https://vyline.test/api/cdn/line?u=" +
+          encodeURIComponent("https://evil.example.com/a.png"),
+      ),
       env,
     );
     expect(bad.status).toBe(400);
 
     // Allowed host -> MISS then R2 HIT (zero second upstream fetch!)
-    const target = "https://stickershop.line-scdn.net/stickershop/v1/sticker/12345/android/sticker.png";
+    const target =
+      "https://stickershop.line-scdn.net/stickershop/v1/sticker/12345/android/sticker.png";
     const first = await app.fetch(
       new Request("https://vyline.test/api/cdn/line?u=" + encodeURIComponent(target)),
       env,
@@ -754,7 +778,12 @@ describe("Vyline Edge 1.0 Worker & Runtime", () => {
 
     const tsRes = await app.fetch(new Request("https://vyline.test/api/tailscale/status"), env);
     expect(tsRes.status).toBe(200);
-    expect(await tsRes.json()).toMatchObject({ ok: true, available: false, running: false, mode: "edge" });
+    expect(await tsRes.json()).toMatchObject({
+      ok: true,
+      available: false,
+      running: false,
+      mode: "edge",
+    });
 
     const updRes = await app.fetch(new Request("https://vyline.test/api/updater/capability"), env);
     expect(updRes.status).toBe(200);
@@ -842,7 +871,9 @@ describe("Vyline Edge 1.0 Worker & Runtime", () => {
       contentType: "text/html",
     });
     const mediaRes = await app.fetch(
-      new Request("https://vyline.test/api/line/acct1/media/u33333333333333333333333333333333/msg-html-1"),
+      new Request(
+        "https://vyline.test/api/line/acct1/media/u33333333333333333333333333333333/msg-html-1",
+      ),
       env,
     );
     expect(mediaRes.status).toBe(200);

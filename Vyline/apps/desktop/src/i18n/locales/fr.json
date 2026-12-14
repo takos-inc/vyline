@@ -1043,5 +1043,21 @@
   "表示とトーク": "表示とトーク",
   "プライバシーとデータ": "プライバシーとデータ",
   "拡張と詳細": "拡張と詳細",
-  "設定に戻る": "設定に戻る"
+  "設定に戻る": "設定に戻る",
+  "セッション情報の読み込みに失敗しました": "Impossible de charger les informations de session",
+  "常駐同期の設定保存に失敗しました": "Impossible d’enregistrer le paramètre de synchronisation en arrière-plan",
+  "バックグラウンド常駐同期を ON にしました": "Synchronisation en arrière-plan activée",
+  "常駐同期設定を ON に保存しました（配備側で enable_background_sync = true を有効にするまで Cron は実行されません）": "Synchronisation en arrière-plan enregistrée sur activée (Cron ne s’exécutera pas tant que enable_background_sync = true n’est pas activé dans le déploiement)",
+  "バックグラウンド常駐同期を OFF にしました（待機コストゼロ）": "Synchronisation en arrière-plan désactivée (coût d’inactivité nul)",
+  "常駐バックグラウンド同期（Edge）": "Synchronisation en arrière-plan (Edge)",
+  "OFF にするとブラウザを閉じている間の定期実行が止まり、待機コストがゼロになります。画面を開いている間は自動で新着同期されます。": "Lorsqu’elle est désactivée, la synchronisation planifiée s’arrête lorsque l’onglet est fermé (coût d’inactivité nul). Les messages se synchronisent toujours tant que l’onglet est ouvert.",
+  "常駐バックグラウンド同期の切り替え": "Activer ou désactiver la synchronisation en arrière-plan",
+  "Cron スケジュール状態": "État de la planification Cron",
+  "配備側で定期トリガーが有効です（{{cron}}）": "Le déclencheur planifié est provisionné dans le déploiement ({{cron}})",
+  "配備設定の enable_background_sync が OFF のため Cron トリガー未作成です（コスト最小設定）。タブを閉じた状態で定期同期を動かすには、配備設定でも enable_background_sync = true を有効にしてください。": "Aucun déclencheur Cron n’est provisionné car enable_background_sync est désactivé dans le déploiement (coût minimal). Définissez enable_background_sync = true dans le déploiement pour synchroniser onglet fermé.",
+  "未作成 (OFF)": "Non provisionné (OFF)",
+  "最終バックグラウンド同期": "Dernière synchronisation en arrière-plan",
+  "定期同期が最後に完了した時刻です": "Heure de la dernière synchronisation planifiée réussie",
+  "未実行": "Jamais exécuté",
+  "この設定は ON ですが、配備側の enable_background_sync が OFF のためタブを閉じた状態での定期実行は行われません。": "Ce bouton est activé, mais enable_background_sync est désactivé dans le déploiement : la synchronisation planifiée ne s’exécutera pas onglet fermé."
 }

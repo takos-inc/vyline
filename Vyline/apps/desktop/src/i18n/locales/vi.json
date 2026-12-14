@@ -1043,5 +1043,21 @@
   "表示とトーク": "表示とトーク",
   "プライバシーとデータ": "プライバシーとデータ",
   "拡張と詳細": "拡張と詳細",
-  "設定に戻る": "設定に戻る"
+  "設定に戻る": "設定に戻る",
+  "セッション情報の読み込みに失敗しました": "Không thể tải thông tin phiên",
+  "常駐同期の設定保存に失敗しました": "Không thể lưu cài đặt đồng bộ nền",
+  "バックグラウンド常駐同期を ON にしました": "Đã bật đồng bộ nền",
+  "常駐同期設定を ON に保存しました（配備側で enable_background_sync = true を有効にするまで Cron は実行されません）": "Đã lưu đồng bộ nền là BẬT (Cron sẽ không chạy cho đến khi bật enable_background_sync = true trong cấu hình triển khai)",
+  "バックグラウンド常駐同期を OFF にしました（待機コストゼロ）": "Đã tắt đồng bộ nền (chi phí chờ bằng 0)",
+  "常駐バックグラウンド同期（Edge）": "Đồng bộ nền (Edge)",
+  "OFF にするとブラウザを閉じている間の定期実行が止まり、待機コストがゼロになります。画面を開いている間は自動で新着同期されます。": "Khi TẮT, đồng bộ định kỳ sẽ dừng khi đóng tab trình duyệt để chi phí chờ bằng 0. Tin nhắn vẫn tự động đồng bộ khi đang mở.",
+  "常駐バックグラウンド同期の切り替え": "Bật hoặc tắt đồng bộ nền",
+  "Cron スケジュール状態": "Trạng thái lịch Cron",
+  "配備側で定期トリガーが有効です（{{cron}}）": "Trình kích hoạt định kỳ đã được bật trong cấu hình triển khai ({{cron}})",
+  "配備設定の enable_background_sync が OFF のため Cron トリガー未作成です（コスト最小設定）。タブを閉じた状態で定期同期を動かすには、配備設定でも enable_background_sync = true を有効にしてください。": "Chưa tạo trình kích hoạt Cron vì enable_background_sync đang TẮT trong cấu hình triển khai (chi phí tối thiểu). Hãy bật enable_background_sync = true trong cấu hình triển khai để đồng bộ định kỳ khi đóng tab.",
+  "未作成 (OFF)": "Chưa tạo (OFF)",
+  "最終バックグラウンド同期": "Lần đồng bộ nền gần nhất",
+  "定期同期が最後に完了した時刻です": "Thời điểm hoàn tất lần đồng bộ định kỳ gần nhất",
+  "未実行": "Chưa chạy",
+  "この設定は ON ですが、配備側の enable_background_sync が OFF のためタブを閉じた状態での定期実行は行われません。": "Tùy chọn này đang BẬT, nhưng enable_background_sync ở cấu hình triển khai đang TẮT nên đồng bộ định kỳ sẽ không chạy khi đóng tab."
 }

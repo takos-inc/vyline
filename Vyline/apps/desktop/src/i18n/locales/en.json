@@ -1045,5 +1045,21 @@
   "表示とトーク": "表示とトーク",
   "プライバシーとデータ": "プライバシーとデータ",
   "拡張と詳細": "拡張と詳細",
-  "設定に戻る": "設定に戻る"
+  "設定に戻る": "設定に戻る",
+  "セッション情報の読み込みに失敗しました": "Failed to load session details",
+  "常駐同期の設定保存に失敗しました": "Failed to save background sync setting",
+  "バックグラウンド常駐同期を ON にしました": "Background sync turned ON",
+  "常駐同期設定を ON に保存しました（配備側で enable_background_sync = true を有効にするまで Cron は実行されません）": "Saved background sync as ON (Cron will not run until enable_background_sync = true is enabled in deployment settings)",
+  "バックグラウンド常駐同期を OFF にしました（待機コストゼロ）": "Background sync turned OFF ($0 idle cost)",
+  "常駐バックグラウンド同期（Edge）": "Background Sync (Edge)",
+  "OFF にするとブラウザを閉じている間の定期実行が止まり、待機コストがゼロになります。画面を開いている間は自動で新着同期されます。": "When OFF, scheduled sync stops while the browser tab is closed for $0 idle cost. Messages still sync automatically while open.",
+  "常駐バックグラウンド同期の切り替え": "Toggle background sync",
+  "Cron スケジュール状態": "Cron schedule status",
+  "配備側で定期トリガーが有効です（{{cron}}）": "Scheduled trigger is provisioned in deployment ({{cron}})",
+  "配備設定の enable_background_sync が OFF のため Cron トリガー未作成です（コスト最小設定）。タブを閉じた状態で定期同期を動かすには、配備設定でも enable_background_sync = true を有効にしてください。": "No Cron trigger is provisioned because enable_background_sync is OFF in deployment settings (minimum cost). Set enable_background_sync = true in deployment settings to run scheduled sync while the tab is closed.",
+  "未作成 (OFF)": "Not provisioned (OFF)",
+  "最終バックグラウンド同期": "Last background sync",
+  "定期同期が最後に完了した時刻です": "Timestamp of the most recent completed scheduled sync",
+  "未実行": "Not run yet",
+  "この設定は ON ですが、配備側の enable_background_sync が OFF のためタブを閉じた状態での定期実行は行われません。": "This toggle is ON, but deployment enable_background_sync is OFF so scheduled sync will not run while the browser tab is closed."
 }

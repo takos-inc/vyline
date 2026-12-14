@@ -1,6 +1,6 @@
-<!--@languages=ja,en-->
-<!--@default=ja-->
-[English](README.en.md)
+<!--@languages=en,ja-->
+<!--@default=en-->
+[日本語](README.ja.md)
 
 <p align="center">
   <img src="logo/assets/color/128.png" alt="Vyline logo" width="88" height="88" />
@@ -9,100 +9,138 @@
 <h1 align="center">Vyline</h1>
 
 <p align="center">
-  <strong>Vision Beyond Limits.</strong><br/>
-  LINE向けの非公式クライアント。Web・Windows・macOS・Linuxで利用できます。
+  An unofficial LINE client running natively on pure Web-Standard Edge 1.0 (zero containers) as well as Desktop, CLI, and Docker.
 </p>
 
 <p align="center">
-  <a href="https://github.com/nezumi0627/vyline/releases/tag/v1.2.3"><img alt="安定版 1.2.3" src="https://img.shields.io/badge/version-1.2.3-eeeeee?style=flat-square&amp;labelColor=181818" /></a>
+  <a href="https://github.com/takos-inc/vyline/releases/tag/v2.0.0"><img alt="Edge 2.0.0" src="https://img.shields.io/badge/edge-2.0.0-06c755?style=flat-square&amp;labelColor=181818" /></a>
+  <img alt="Stable 1.2.3" src="https://img.shields.io/badge/version-1.2.3-eeeeee?style=flat-square&amp;labelColor=181818" />
   <img alt="license MIT" src="https://img.shields.io/badge/license-MIT-eeeeee?style=flat-square&amp;labelColor=181818" />
-  <a href="https://技術者倫理.com"><img alt="技術者倫理 遵守済み" src="https://img.shields.io/badge/%E6%8A%80%E8%A1%93%E8%80%85%E5%80%AB%E7%90%86-%E9%81%B5%E5%AE%88%E6%B8%88%E3%81%BF-0a0a0a?style=for-the-badge&amp;labelColor=ffffff" /></a>
-  <img alt="runtime Bun" src="https://img.shields.io/badge/runtime-Bun-000000?style=flat-square" />
+  <img alt="runtime Edge 1.0 / Bun" src="https://img.shields.io/badge/runtime-Edge%201.0%20%2F%20Bun-000000?style=flat-square" />
   <img alt="frontend React" src="https://img.shields.io/badge/frontend-React-61DAFB?style=flat-square" />
   <img alt="backend Hono" src="https://img.shields.io/badge/backend-Hono-E36002?style=flat-square" />
   <img alt="language TypeScript" src="https://img.shields.io/badge/language-TypeScript-3178C6?style=flat-square" />
-  <img alt="build Vite" src="https://img.shields.io/badge/build-Vite-646CFF?style=flat-square" />
-  <img alt="database SQLite" src="https://img.shields.io/badge/database-SQLite-003B57?style=flat-square" />
 </p>
 
-<p align="center"><a href="https://nezumi0627.github.io/vyline/#start">導入ツアー</a> · <a href="docs/features.md">機能を知る</a> · <a href="https://nezumi0627.github.io/vyline/#docs">目的からドキュメントを探す</a> · <a href="links/">関連リポジトリ</a></p>
+Repository: <https://github.com/takos-inc/vyline>
 
 > [!CAUTION]
-> VylineはLINE株式会社およびLY Corporationとは関係のない非公式クライアントです。利用規約やアカウント、データに関するリスクを理解したうえで使用してください。[プライバシーとデータ](docs/user-guide/privacy-and-data.md)
+> Vyline is an unofficial client and is not affiliated with LINE Corporation or LY Corporation. Understand the risks to your account, data, and LINE's terms before use. See [Privacy and Data](docs/user-guide/privacy-and-data.en.md).
 
-> [!NOTE]
-> **v1.2.3を現在の安定版・開発の基準点とします。** Desktop履歴取り込みの診断と画面内エラー表示を改善し、macOS配布版の署名検証を修正しました。[リリース](https://github.com/nezumi0627/vyline/releases/tag/v1.2.3) · [変更履歴](CHANGELOG.md)
+## Architecture & Pure-Edge v2.0.0
 
-## Vylineについて
+Vyline `v2.0.0` runs 100% natively on **Takoform Edge v1** (`registry.opentofu.org/takos-inc/edge` `~> 1.0`, locked at `1.0.1`) with zero containers, alongside the Desktop / CLI / Docker self-hosted baseline (`v1.2.3`):
 
-VylineはLINEのトークを送受信・管理するオープンソースクライアントです。フロントエンド、Backend、独自プロトコルを組み合わせ、ローカル利用とセルフホストに対応します。
+- **Portable Edge 1.0 Worker (`Vyline/edge/`)**: Pure-ESM Web-Standard Hono Worker with pure-JS Thrift and WebCrypto/E2EE shims, paired with `edge_static_asset_bundle` (`run_worker_first = true`, SPA fallback).
+- **Portable Edge Data Plane**: `edge_sqlite_database` + `edge_sqlite_migration_set` + `edge_sqlite_migration_application` for encrypted credentials and chat history, `edge_object_bucket` (`MEDIA`) for LINE CDN/OBS caching, and `edge_kv_namespace` (`KV`) for ephemeral QR login handshakes and passcode rate limiting.
+- **Toggleable Background Sync (`$0` idle cost by default)**:
+  - **Deployment gate (`enable_background_sync`)**: Defaults to `false`, provisioning no `edge_worker_cron_trigger` so idle instances incur zero scheduled execution cost while syncing on demand whenever the browser tab is open.
+  - **Runtime switch (`GET/PUT /api/settings/background-sync`)**: Defaults to OFF in SQLite and can be toggled ON/OFF anytime under **Settings → Session** once `enable_background_sync = true` is provisioned.
+- **Edge Limitations**: Voice and video calls require native/container transport and return explicit disabled responses in pure Edge mode.
 
-## 主な機能
+## Launch Options
 
-- **トーク**: DM・グループ、メッセージ、既読管理、検索、メンション、URLプレビュー
-- **メディアと表示**: 画像・動画・音声・ファイル、スタンプ・絵文字、Flex/Rich、リアクション
-- **プロフィールとグループ**: プロフィール、友だち・ブロック管理、グループ作成・設定
-- **自分向けの調整**: VyTheme、文字サイズ、通知・プライバシー設定、ストリーマーモード
-- **データとサポート**: VylineBackup、Snapshot、履歴取り込み、診断ログ、Agent Iサポート
-- **運用と拡張**: 複数アカウント、サブデバイス、公開API、CLI、Dockerセルフホスト
-
-詳細と制限は[機能ガイド](docs/features.md)、機能ごとの検証状況は[機能検証表](docs/feature-capabilities.md)を参照してください。実装の有無と実LINE環境での検証済みは区別しています。
-
-## はじめる
-
-**安定版は1.2.3です。** 環境に合った手順を選んでください。
-
-| 環境 | 入手方法 | インストール手順 |
+| Target | Entry Point | Notes |
 | --- | --- | --- |
-| Windows x64 | [Setup.exe](https://github.com/nezumi0627/vyline/releases/download/v1.2.3/VylineSetup-1.2.3.exe) / [ポータブルZIP](https://github.com/nezumi0627/vyline/releases/download/v1.2.3/Vyline-portable-1.2.3.zip)。Bun不要 | [Windows](docs/install/windows.md) |
-| Linux x64 | [tar.gz](https://github.com/nezumi0627/vyline/releases/download/v1.2.3/Vyline-linux-x64-1.2.3.tar.gz)。Bun不要 | [Linux](docs/install/linux.md) |
-| macOS | [Apple Silicon ZIP](https://github.com/nezumi0627/vyline/releases/download/v1.2.3/Vyline-macos-arm64-1.2.3.zip) / [Intel ZIP](https://github.com/nezumi0627/vyline/releases/download/v1.2.3/Vyline-macos-x64-1.2.3.zip) | [macOS](docs/install/macos.md) |
-| Docker / Web | amd64 / arm64のサーバーで動かす | [Docker](docs/install/docker.md) |
+| Takosumi v2.6 / Takoform Edge v1 | [`deploy/takoform-edge-v1/`](deploy/takoform-edge-v1/README.md) | 1-tap pure Edge 1.0 install (`takos-inc/edge` `1.0.1`), zero containers, pinned `v2.0.0` manifests |
+| Local development | `bun run dev` | Bun backend + Vite React frontend (requires submodules) |
+| Local MCP server | `bun run mcp` | Read-only stdio MCP server (`docs/api/mcp.md`) |
+| Docker Compose | [`docker-compose.yml`](docker-compose.yml) | Containerized self-host (`docs/install/docker.md`) |
+| Desktop / CLI (`v1.2.3`) | `bun run vyl` | Windows, macOS, Linux, and `vyl` CLI (`docs/install/cli.md`) |
+| PaaS presets | [`docs/deployment/paas.md`](docs/deployment/paas.md) | Fly.io, Render, Railway, and legacy Cloudflare Container (`Vyline/cloudflare/README.md`) |
 
-コマンドから始めるなら、Windows・macOS・Linuxで共通の **Bun + vyl CLI** が使えます。[vylを登録して起動する](docs/install/cli.md)
+### 1. Takosumi v2.6 1-Tap Install (Recommended)
 
-導入後は[ログインと初回設定](docs/start-here.md#ログインと初回設定)へ。更新前は[アップデートガイド](docs/user-guide/update.md)を確認してください。
-配布物の整合性は[SHA256SUMS.txt](https://github.com/nezumi0627/vyline/releases/download/v1.2.3/SHA256SUMS.txt)で確認できます。
+Install directly into Takosumi using the canonical repository URL and Edge v1 module path (matching [`.well-known/tcs.json`](.well-known/tcs.json)):
 
-## 利用前の注意
+```text
+https://app.takosumi.com/install?git=https%3A%2F%2Fgithub.com%2Ftakos-inc%2Fvyline.git&path=deploy%2Ftakoform-edge-v1
+```
 
-VylineはLINEの公式アプリではありません。外部サーバー利用時は認証情報や履歴の保管先を確認してください。AI機能では、入力または明示的に選択した内容がYahooのAgent Iへ送信される場合があります。詳細と無効化方法は[プライバシーとデータ](docs/user-guide/privacy-and-data.md)をご覧ください。
+`deploy/takoform-edge-v1/variables.tf` pins the immutable `v2.0.0` Worker, static assets, and SQLite migration manifests by commit SHA and SHA-256 digest.
 
-## ドキュメント
+### 2. Takoform Edge v1 CLI (Takoserver / Any Edge Forms 1.0.0 Host)
 
-| 知りたいこと | ドキュメント |
+```bash
+export TAKOFORM_ENDPOINT="https://api.takoserver.com"
+export TAKOFORM_TOKEN="<host-bearer-token>"
+export TAKOFORM_ALLOWANCE_ID="<allowance-id>"
+# Optional: pass explicit encryption_key (16–512 chars) for zero-secret OpenTofu state
+export TF_VAR_encryption_key="$(openssl rand -hex 32)"
+# Optional: protect the web UI and API with a passcode gate
+export TF_VAR_access_passcode="<your-passcode>"
+# Optional: enable periodic cron sync while tabs are closed (default: false)
+# export TF_VAR_enable_background_sync=true
+
+tofu -chdir=deploy/takoform-edge-v1 init
+tofu -chdir=deploy/takoform-edge-v1 apply
+```
+
+See [`deploy/takoform-edge-v1/README.md`](deploy/takoform-edge-v1/README.md) for background sync cost controls and secret handling details.
+
+### 3. Local Development
+
+Clone with submodules (required for `@vyline/protocol`, `@vyline/themes`, and `tools`):
+
+```bash
+git clone --recurse-submodules https://github.com/takos-inc/vyline.git
+cd vyline
+bun install --frozen-lockfile
+bun run dev
+```
+
+## Main Features
+
+- **Chats**: Direct messages and groups, messaging, read receipts, search, mentions, and URL previews
+- **Media & Rendering**: Images, video, audio, files, stickers, emoji, Flex/Rich messages, and reactions
+- **Profiles & Groups**: Profiles, friend and block management, group creation and settings
+- **Personalization**: VyTheme, typography, notification and privacy controls, streamer mode
+- **Data & Operations**: VylineBackup, snapshots, history import, diagnostic logs, multiple accounts, subdevices, public OpenAPI, and CLI
+
+See the [Feature Guide](docs/features.en.md) and [Capability Matrix](docs/feature-capabilities.md) for per-feature verification status.
+
+## Local MCP Server
+
+Vyline includes a local stdio Model Context Protocol (MCP) server for desktop/CLI installations (`bun run mcp`). It binds no network port, reads saved accounts from the local token store without exposing credentials or raw encryption metadata, and exposes read-only tools (`list_accounts`, `get_profile`, `get_contact_profile`, `list_chats`, `get_chat_history`, `get_read_receipts`). See [`docs/api/mcp.md`](docs/api/mcp.md) for configuration and security boundaries.
+
+## Verification & Checks
+
+Run the complete portable repository gate before opening a PR:
+
+```bash
+bun run check
+```
+
+This runs README generation verification (`docs:readme:check`), version consistency (`version:check`), workspace TypeScript checks (`typecheck`), Biome lint/format checks (`lint`), backend/desktop/protocol unit tests (`test`), Edge 1.0 Worker & WebCrypto shim tests (`bun test Vyline/edge`), and the frontend production build (`build`).
+
+Additional deployment checks:
+
+```bash
+tofu -chdir=deploy/takoform-edge-v1 init -backend=false -lockfile=readonly
+tofu -chdir=deploy/takoform-edge-v1 validate
+tofu -chdir=deploy/takoform-edge-v1 test
+```
+
+## Documentation
+
+| Topic | Document |
 | --- | --- |
-| できること | [機能ガイド](docs/features.md) |
-| セットアップとFAQ | [使い始める](docs/start-here.md) |
-| Windows・macOS・Linux・Docker配布 | [配布ガイド](docs/distribution.md) |
-| Bunとvyl CLIを登録して起動する | [CLI導入ガイド](docs/install/cli.md) |
-| API | [OpenAPI・公開API](docs/api/openapi.md) |
-| 開発への参加 | [コントリビューション](docs/CONTRIBUTING.md) · [メンテナー募集](docs/maintainers.md) |
-| v0.5.0など過去仕様 | [リリース履歴](docs/history/releases.md) |
-| すべてのドキュメント | [ドキュメント索引](docs/README.md) |
+| Edge v1 deployment & cost control | [`deploy/takoform-edge-v1/README.md`](deploy/takoform-edge-v1/README.md) |
+| Features & limitations | [Feature Guide](docs/features.en.md) · [Capability Matrix](docs/feature-capabilities.md) |
+| Setup & FAQ | [Getting Started](docs/start-here.md) |
+| API & MCP | [OpenAPI](docs/api/openapi.md) · [Local MCP Server](docs/api/mcp.md) |
+| Privacy & threat model | [Privacy and Data](docs/user-guide/privacy-and-data.en.md) · [Threat Model](docs/security/threat-model.md) |
+| Full documentation index | [Documentation Index](docs/README.md) |
 
-## 開発に参加する
+## Security
 
-バグ報告、機能提案、コード・調査・翻訳の協力を歓迎します。[コントリビューションガイド](docs/CONTRIBUTING.md)をご覧ください。
+- **Never expose the standalone backend directly on a public URL without authentication.** In Edge v1 deployments, configure `ACCESS_PASSCODE` (`TF_VAR_access_passcode`) for private instances; `/_vyline/unlock` uses HMAC-SHA-256 `HttpOnly` `SameSite=Lax` cookies, strict open-redirect sanitization, and KV-backed brute-force throttling.
+- **`ENCRYPTION_KEY`** is delivered exclusively through OpenTofu write-only `private_inputs_wo` (never in `spec.vars_json`). Supply `TF_VAR_encryption_key` explicitly to keep all secret bytes out of OpenTofu state.
+- Media/CDN proxies enforce allowlisted LINE hosts, size caps, and `Content-Disposition: attachment` / `X-Content-Type-Options: nosniff` headers.
 
-## 謝辞
+## Acknowledgements & License
 
-Vylineのロゴ・アイコンを制作してくださった [@yuz-mc](https://github.com/yuz-mc) さんに感謝します。[PR #294](https://github.com/nezumi0627/vyline/pull/294) のロゴ素材はCC BY 4.0で提供されています。アプリ用の各サイズ画像・Windows ICO・macOS ICNSは元のロゴから生成した派生形式です。著作権・ライセンス表記は [`logo/LICENCE`](logo/LICENCE) をご確認ください。
+Thank you to [@yuz-mc](https://github.com/yuz-mc) for creating Vyline's logo and app icon.
 
-## ライセンス
-
-ソフトウェア本体はMIT（[LICENSE](LICENSE)）、ロゴ・アイコン素材は別途CC BY 4.0（[`logo/LICENCE`](logo/LICENCE)）です。
-
-## デプロイ
-
-PaaS へはリポジトリ同梱のプリセットでデプロイできます。
-
-<p align="center">
-  <a href="docs/deployment/paas.md#flyio推奨"><img alt="Deploy to Fly.io" src="https://img.shields.io/badge/Deploy-Fly.io-eeeeee?style=flat-square&amp;labelColor=181818" /></a>
-  <a href="docs/deployment/paas.md#render"><img alt="Deploy to Render" src="https://img.shields.io/badge/Deploy-Render-eeeeee?style=flat-square&amp;labelColor=181818" /></a>
-  <a href="docs/deployment/paas.md#railway"><img alt="Deploy on Railway" src="https://img.shields.io/badge/Deploy-Railway-eeeeee?style=flat-square&amp;labelColor=181818" /></a>
-  <a href="Vyline/cloudflare/README.md"><img alt="Deploy to Cloudflare" src="https://img.shields.io/badge/Deploy-Cloudflare-eeeeee?style=flat-square&amp;labelColor=181818" /></a>
-</p>
-
-> [!WARNING]
-> バックエンドを公開 URL にそのまま晒してはいけません。各プリセットの前提とセキュリティ要件は [PaaS へのデプロイ](docs/deployment/paas.md) を参照してください。
+- **Software**: MIT License ([`LICENSE`](LICENSE))
+- **Logo and icon assets**: CC BY 4.0 ([`logo/LICENCE`](logo/LICENCE))

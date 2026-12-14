@@ -59,8 +59,9 @@ export function SessionSection() {
   const selfMid = useStore((s) => s.self.mid);
   const [accountSettings, setAccountSettings] = useState<AccountSettings | null>(null);
   const [session, setSession] = useState<SavedSession | null>(null);
+  const [sessionLoadError, setSessionLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [bgSync, setBgSync] = useState<BackgroundSyncState | null>(null);
   const [bgSaving, setBgSaving] = useState(false);
 
@@ -89,15 +90,27 @@ export function SessionSection() {
   useEffect(() => {
     if (!accountId) return;
     let cancelled = false;
-    void api.auth.sessions().then(async (res) => {
-      if (cancelled || !res.ok) return;
-      const current = res.sessions.find((item) => item.accountId === accountId) ?? null;
-      setSession(current);
-      const mid = current?.mid ?? selfMid;
-      if (!mid) return;
-      const settingsRes = await api.settings.account(mid);
-      if (!cancelled && settingsRes.ok) setAccountSettings(settingsRes.settings);
-    });
+    setSessionLoadError(null);
+    void api.auth
+      .sessions()
+      .then(async (res) => {
+        if (cancelled) return;
+        if (!res.ok) {
+          setSessionLoadError(uiText("セッション情報の読み込みに失敗しました"));
+          return;
+        }
+        const current = res.sessions.find((item) => item.accountId === accountId) ?? null;
+        setSession(current);
+        const mid = current?.mid ?? selfMid;
+        if (!mid) return;
+        const settingsRes = await api.settings.account(mid);
+        if (!cancelled && settingsRes.ok) setAccountSettings(settingsRes.settings);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSessionLoadError(uiText("セッション情報の読み込みに失敗しました"));
+        }
+      });
     return () => {
       cancelled = true;
     };
@@ -107,7 +120,7 @@ export function SessionSection() {
     if (!bgSync || bgSaving) return;
     const nextEnabled = !bgSync.enabled;
     setBgSaving(true);
-    setMessage(null);
+    setStatus(null);
     try {
       const res = await api.settings.setBackgroundSync(nextEnabled);
       if (!res.ok) throw new Error(res.error ?? uiText("常駐同期の設定保存に失敗しました"));
@@ -117,15 +130,21 @@ export function SessionSection() {
         cronExpression: res.cronExpression,
         lastSyncAt: res.lastSyncAt,
       });
-      setMessage(
-        res.enabled
-          ? uiText("バックグラウンド常駐同期を ON にしました")
+      setStatus({
+        kind: "success",
+        text: res.enabled
+          ? res.cronProvisioned
+            ? uiText("バックグラウンド常駐同期を ON にしました")
+            : uiText(
+                "常駐同期設定を ON に保存しました（配備側で enable_background_sync = true を有効にするまで Cron は実行されません）",
+              )
           : uiText("バックグラウンド常駐同期を OFF にしました（待機コストゼロ）"),
-      );
+      });
     } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : uiText("常駐同期の設定保存に失敗しました"),
-      );
+      setStatus({
+        kind: "error",
+        text: error instanceof Error ? error.message : uiText("常駐同期の設定保存に失敗しました"),
+      });
     } finally {
       setBgSaving(false);
     }
@@ -135,16 +154,19 @@ export function SessionSection() {
     const mid = session?.mid ?? selfMid;
     if (!mid || !accountSettings || saving) return;
     setSaving(true);
-    setMessage(null);
+    setStatus(null);
     try {
       const res = await api.settings.saveAccount(mid, {
         auth: { ...accountSettings.auth, tokenRefreshLeadSeconds: seconds },
       });
       if (!res.ok) throw new Error(uiText("設定の保存に失敗しました"));
       setAccountSettings(res.settings);
-      setMessage(uiText("自動更新タイミングを保存しました"));
+      setStatus({ kind: "success", text: uiText("自動更新タイミングを保存しました") });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : uiText("設定の保存に失敗しました"));
+      setStatus({
+        kind: "error",
+        text: error instanceof Error ? error.message : uiText("設定の保存に失敗しました"),
+      });
     } finally {
       setSaving(false);
     }
@@ -163,6 +185,14 @@ export function SessionSection() {
       title={uiText("ログイン・セッション")}
       desc={uiText("LINE の access token を再ログインなしで安全に更新するタイミングを管理します")}
     >
+      {sessionLoadError && (
+        <p
+          role="alert"
+          className="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-500 dark:text-red-300"
+        >
+          {sessionLoadError}
+        </p>
+      )}
       <Card>
         <div className="py-4">
           <p className="text-sm font-medium">{uiText("Access token の自動更新")}</p>
@@ -274,10 +304,33 @@ export function SessionSection() {
                   : uiText("未実行")}
               </span>
             </Row>
+            {bgSync.enabled && !bgSync.cronProvisioned && (
+              <p
+                role="status"
+                className="my-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber-700 dark:text-amber-300"
+              >
+                {uiText(
+                  "この設定は ON ですが、配備側の enable_background_sync が OFF のためタブを閉じた状態での定期実行は行われません。",
+                )}
+              </p>
+            )}
           </Card>
         </div>
       )}
-      {message && <p className="mt-3 text-xs text-[var(--vy-text-dim)]">{message}</p>}
+      {status && (
+        <p
+          role={status.kind === "error" ? "alert" : "status"}
+          aria-live={status.kind === "error" ? "assertive" : "polite"}
+          className={cn(
+            "mt-3 text-xs",
+            status.kind === "error"
+              ? "text-red-600 dark:text-red-300"
+              : "text-[var(--vy-text-dim)]",
+          )}
+        >
+          {status.text}
+        </p>
+      )}
     </Section>
   );
 }
