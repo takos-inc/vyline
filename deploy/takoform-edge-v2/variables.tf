@@ -86,7 +86,7 @@ variable "private_inputs_version" {
 variable "worker_manifest_url" {
   description = "Public HTTPS URL of the Worker/2.0.0 code JSON manifest (direct HTTP 200, zero redirects, identity encoding)."
   type        = string
-  default     = "https://raw.githubusercontent.com/takos-inc/vyline/b0b05b8cdba1f55b86b970688c0fce81f3bfd147/deploy/takoform-edge-v1/artifacts/worker-manifest.json"
+  default     = "https://raw.githubusercontent.com/takos-inc/vyline/main/deploy/takoform-edge-v2/artifacts/worker-manifest.json"
   nullable    = false
 
   validation {
@@ -103,7 +103,7 @@ variable "worker_manifest_url" {
 variable "worker_manifest_sha256" {
   description = "Lowercase 64-hex SHA-256 digest of the Worker/2.0.0 code JSON manifest bytes."
   type        = string
-  default     = "9603265eacc261b6bdd4bf8677b0094e9134f7dd75c7f1559e80fa8ccb54d85e"
+  default     = "41d03db759f58021fc43589d085c0b11966ed6ab09cfaa34ff9eb812799065af"
   nullable    = false
 
   validation {

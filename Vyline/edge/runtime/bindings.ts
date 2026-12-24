@@ -1,6 +1,8 @@
-// Portable Takoserver Edge 1.0 runtime binding adapters.
-// Matches Takoserver edge.sql@1.0.0, edge.objects@1.0.0 (strict fixed arities!),
-// and edge.kv@1.0.0, with transparent fallback to D1/R2/KV-like mocks in local tests.
+// Portable Edge runtime binding adapters.
+// Defaults to native Cloudflare Workers / Takoform Edge 2.0.0 bindings
+// (D1Database, R2Bucket, KVNamespace) while remaining backwards compatible
+// with Takoform Edge 1.0.0 facades (edge.sql@1.0.0, edge.objects@1.0.0,
+// edge.kv@1.0.0) used in existing tests and v1 deployments.
 
 export type SqlParam = null | number | string | Uint8Array;
 export type SqlRow = Record<string, unknown>;
@@ -21,7 +23,7 @@ export interface EdgeSqlFacade {
   transaction?(statements: readonly EdgeSqlStatement[]): Promise<EdgeSqlResult[]>;
 }
 
-interface D1LikeDatabase {
+export interface D1LikeDatabase {
   prepare(sql: string): {
     bind(...params: unknown[]): {
       all(): Promise<{ results?: SqlRow[]; meta?: { changes?: number } }>;
@@ -62,6 +64,34 @@ export interface EdgeObjectsFacade {
   list(options: { prefix?: string; cursor?: string; limit?: number } | undefined): Promise<EdgeObjectListResult>;
 }
 
+export interface R2LikeObjectHead {
+  etag?: string;
+  httpEtag?: string;
+  size: number;
+  httpMetadata?: { contentType?: string };
+}
+
+export interface R2LikeObjectBody extends R2LikeObjectHead {
+  body?: ReadableStream<Uint8Array> | null;
+  arrayBuffer?(): Promise<ArrayBuffer>;
+}
+
+export interface R2LikeBucket {
+  head(key: string): Promise<R2LikeObjectHead | null>;
+  get(key: string, options?: unknown): Promise<R2LikeObjectBody | null>;
+  put(
+    key: string,
+    value: Uint8Array | ArrayBuffer | ReadableStream<Uint8Array> | string | Blob,
+    options?: { httpMetadata?: { contentType?: string } },
+  ): Promise<R2LikeObjectHead | null>;
+  delete(key: string): Promise<void>;
+  list(options?: { prefix?: string; cursor?: string; limit?: number }): Promise<{
+    objects: Array<{ key: string; size: number; etag?: string }>;
+    truncated?: boolean;
+    cursor?: string;
+  }>;
+}
+
 export interface EdgeKvListResult {
   keys: Array<{ name: string; expiration?: number }>;
   listComplete?: boolean;
@@ -69,10 +99,23 @@ export interface EdgeKvListResult {
 }
 
 export interface EdgeKvFacade {
+  /** Optional marker selecting legacy Edge 1.0 `expirationTtlSeconds` instead of native Edge 2.0 `expirationTtl`. */
+  readonly __edgeV1?: true;
   get(key: string): Promise<ArrayBuffer | Uint8Array | string | null>;
   put(key: string, value: ArrayBuffer | Uint8Array | string, options?: { expirationTtlSeconds?: number }): Promise<void>;
   delete(key: string): Promise<void>;
   list(options?: { prefix?: string; cursor?: string; limit?: number }): Promise<EdgeKvListResult>;
+}
+
+export interface KvNamespaceLike {
+  get(key: string): Promise<ArrayBuffer | Uint8Array | string | null>;
+  put(key: string, value: ArrayBuffer | Uint8Array | string, options?: { expirationTtl?: number }): Promise<void>;
+  delete(key: string): Promise<void>;
+  list?(options?: { prefix?: string; cursor?: string; limit?: number }): Promise<{
+    keys: Array<{ name: string; expiration?: number }>;
+    list_complete?: boolean;
+    cursor?: string;
+  }>;
 }
 
 export interface EdgeAssetsFetcher {
@@ -81,8 +124,8 @@ export interface EdgeAssetsFetcher {
 
 export interface VylineEnv {
   DB: EdgeSqlFacade | D1LikeDatabase;
-  MEDIA: EdgeObjectsFacade;
-  KV: EdgeKvFacade;
+  MEDIA: EdgeObjectsFacade | R2LikeBucket;
+  KV: EdgeKvFacade | KvNamespaceLike;
   ASSETS?: EdgeAssetsFetcher;
   ENCRYPTION_KEY: string;
   ACCESS_PASSCODE?: string;
@@ -190,25 +233,44 @@ export interface ObjectStoreClient {
   list(prefix?: string, limit?: number): Promise<Array<{ key: string; size: number }>>;
 }
 
-export function createObjectStore(bucket: EdgeObjectsFacade): ObjectStoreClient {
+export function createObjectStore(bucket: EdgeObjectsFacade | R2LikeBucket): ObjectStoreClient {
   return {
     async getBytes(key: string) {
-      // CRITICAL: Takoserver edge.objects@1.0.0 checks exact argument count (2 args for get).
-      const obj = await bucket.get(key, undefined);
+      // Takoserver edge.objects@1.0.0 enforces exact arity (2 args for get),
+      // while native Edge 2.0.0 / workerd R2Bucket.get has length 1.
+      const obj =
+        bucket.get.length >= 2
+          ? await (bucket as EdgeObjectsFacade).get(key, undefined)
+          : await (bucket as R2LikeBucket).get(key);
       if (!obj) return null;
-      const ab = await new Response(obj.body).arrayBuffer();
+      const ab =
+        typeof (obj as R2LikeObjectBody).arrayBuffer === "function"
+          ? await (obj as R2LikeObjectBody).arrayBuffer!()
+          : await new Response(obj.body!).arrayBuffer();
+      const contentType =
+        (obj as R2LikeObjectBody).httpMetadata?.contentType ||
+        (obj as EdgeObjectGetResult).contentType ||
+        "application/octet-stream";
       return {
         bytes: new Uint8Array(ab),
-        contentType: obj.contentType || "application/octet-stream",
+        contentType,
         size: obj.size,
       };
     },
     async putBytes(key: string, bytes: Uint8Array, contentType = "application/octet-stream") {
-      // CRITICAL: Takoserver edge.objects@1.0.0 requires 3 args with explicit contentLength.
-      await bucket.put(key, bytes, {
-        contentLength: bytes.byteLength,
-        contentType,
-      });
+      // Takoserver edge.objects@1.0.0 requires 3 args with explicit contentLength
+      // (put.length >= 3). Native Edge 2.0.0 / workerd R2Bucket.put has length 2
+      // and stores contentType under httpMetadata.
+      if (bucket.put.length >= 3) {
+        await (bucket as EdgeObjectsFacade).put(key, bytes, {
+          contentLength: bytes.byteLength,
+          contentType,
+        });
+      } else {
+        await (bucket as R2LikeBucket).put(key, bytes, {
+          httpMetadata: { contentType },
+        });
+      }
     },
     async delete(key: string) {
       await bucket.delete(key);
@@ -229,10 +291,10 @@ export interface KvClient {
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
-export function createKvClient(kv: EdgeKvFacade): KvClient {
+export function createKvClient(kv: EdgeKvFacade | KvNamespaceLike): KvClient {
   return {
     async getText(key: string): Promise<string | null> {
-      // CRITICAL: Takoserver edge.kv@1.0.0 get(key) always takes 1 arg and returns ArrayBuffer | null.
+      // Both Edge 1.0 kv.get(key) and native Edge 2.0.0 KVNamespace.get(key) take 1 arg.
       const raw = await kv.get(key);
       if (raw === null || raw === undefined) return null;
       if (typeof raw === "string") return raw;
@@ -242,9 +304,15 @@ export function createKvClient(kv: EdgeKvFacade): KvClient {
     async putText(key: string, value: string, ttlSeconds?: number): Promise<void> {
       const encoded = textEncoder.encode(value);
       if (ttlSeconds !== undefined) {
-        // Takoserver edge.kv@1.0.0 requires expirationTtlSeconds in [60, 315360000].
+        // Both Edge 1.0 and Edge 2.0.0 KV require TTL in [60, 315360000] seconds.
+        // Default to native Edge 2.0.0 / Cloudflare KV `{ expirationTtl }`; legacy
+        // Edge 1.0 facades opt in to `{ expirationTtlSeconds }` via `__edgeV1: true`.
         const clamped = Math.min(315_360_000, Math.max(60, Math.floor(ttlSeconds)));
-        await kv.put(key, encoded, { expirationTtlSeconds: clamped });
+        if ((kv as EdgeKvFacade).__edgeV1 === true) {
+          await (kv as EdgeKvFacade).put(key, encoded, { expirationTtlSeconds: clamped });
+        } else {
+          await (kv as KvNamespaceLike).put(key, encoded, { expirationTtl: clamped });
+        }
       } else {
         await kv.put(key, encoded);
       }

@@ -121,12 +121,23 @@ function createEdgeShimPlugin(): BunPlugin {
   };
 }
 
-function parseCliArgs(): { commit: string; repo: string; manifestsOnly: boolean } {
+const DEPLOY_V2_DIR = join(ROOT, "deploy/takoform-edge-v2");
+const ARTIFACTS_V2_DIR = join(DEPLOY_V2_DIR, "artifacts");
+const WORKER_V2_OUT_DIR = join(ARTIFACTS_V2_DIR, "worker");
+
+function parseCliArgs(): {
+  commit: string;
+  commitProvided: boolean;
+  repo: string;
+  manifestsOnly: boolean;
+  edgeV2WorkerOnly: boolean;
+} {
   const args = process.argv.slice(2);
   let commit = "0000000000000000000000000000000000000000";
   let commitProvided = false;
   let repo = "takos-inc/vyline";
   let manifestsOnly = false;
+  let edgeV2WorkerOnly = false;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--commit" && args[i + 1]) {
       commit = args[++i]!;
@@ -135,19 +146,81 @@ function parseCliArgs(): { commit: string; repo: string; manifestsOnly: boolean 
       repo = args[++i]!;
     } else if (args[i] === "--manifests-only") {
       manifestsOnly = true;
+    } else if (args[i] === "--edge-v2-worker-only") {
+      edgeV2WorkerOnly = true;
     }
   }
-  if (!COMMIT_SHA_RE.test(commit)) {
+  if (commitProvided && !COMMIT_SHA_RE.test(commit)) {
     throw new Error(`--commit must be a 40-character lowercase hex SHA, got: "${commit}"`);
   }
   if (manifestsOnly && !commitProvided) {
     throw new Error("--manifests-only requires an explicit 40-hex --commit <sha>");
   }
-  return { commit, repo, manifestsOnly };
+  return { commit, commitProvided, repo, manifestsOnly, edgeV2WorkerOnly };
 }
 
 async function main() {
-  const { commit, repo, manifestsOnly } = parseCliArgs();
+  const { commit, commitProvided, repo, manifestsOnly, edgeV2WorkerOnly } = parseCliArgs();
+
+  if (edgeV2WorkerOnly) {
+    const ref = commitProvided ? commit : "main";
+    const v2RawBase = `https://raw.githubusercontent.com/${repo}/${ref}`;
+    const v2WorkerFile = join(WORKER_V2_OUT_DIR, "index.mjs");
+    if (!manifestsOnly) {
+      mkdirSync(WORKER_V2_OUT_DIR, { recursive: true });
+      const buildResult = await Bun.build({
+        entrypoints: [join(import.meta.dir, "index.ts")],
+        outdir: WORKER_V2_OUT_DIR,
+        naming: "index.mjs",
+        target: "browser",
+        format: "esm",
+        minify: true,
+        sourcemap: "none",
+        define: {
+          "process.env.NODE_ENV": '"production"',
+        },
+        plugins: [createEdgeShimPlugin()],
+      });
+      if (!buildResult.success) {
+        for (const log of buildResult.logs) {
+          console.error(log);
+        }
+        throw new Error("Bun.build failed for Vyline Edge v2 Worker");
+      }
+    } else if (!existsSync(v2WorkerFile)) {
+      throw new Error(`--manifests-only: missing existing Edge v2 worker bundle at ${v2WorkerFile}`);
+    }
+
+    const v2WorkerSource = readFileSync(v2WorkerFile, "utf8");
+    const forbiddenImportRe = /(?:from|import)\s*["'](node:|bun:|cloudflare:)/g;
+    const badImports = [...v2WorkerSource.matchAll(forbiddenImportRe)];
+    if (badImports.length > 0) {
+      throw new Error(
+        `Forbidden runtime import leaked into Edge v2 Worker bundle: ${badImports.map((m) => m[0]).join(", ")}`,
+      );
+    }
+    const v2WorkerStat = sha256File(v2WorkerFile);
+    const v2WorkerManifest = {
+      entrypoint: "index.mjs",
+      files: [
+        {
+          path: "index.mjs",
+          url: `${v2RawBase}/deploy/takoform-edge-v2/artifacts/worker/index.mjs`,
+          sha256: v2WorkerStat.sha256,
+          moduleType: "esm",
+        },
+      ],
+    };
+    const v2WorkerManifestPath = join(ARTIFACTS_V2_DIR, "worker-manifest.json");
+    writeFileSync(v2WorkerManifestPath, `${JSON.stringify(v2WorkerManifest, null, 2)}\n`);
+    const v2WmStat = sha256File(v2WorkerManifestPath);
+    console.log(
+      `Edge v2 Worker bundle ${manifestsOnly ? "verified" : "built"}: ${v2WorkerFile} (${v2WorkerStat.size} bytes, sha256=${v2WorkerStat.sha256})`,
+    );
+    console.log(`Edge v2 worker-manifest.json: ${v2WmStat.size} bytes, sha256=${v2WmStat.sha256}`);
+    return;
+  }
+
   const rawBase = `https://raw.githubusercontent.com/${repo}/${commit}`;
   const workerFile = join(WORKER_OUT_DIR, "index.mjs");
 
