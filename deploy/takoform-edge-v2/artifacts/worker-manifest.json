@@ -1,0 +1,11 @@
+{
+  "entrypoint": "index.mjs",
+  "files": [
+    {
+      "path": "index.mjs",
+      "url": "https://raw.githubusercontent.com/takos-inc/vyline/main/deploy/takoform-edge-v2/artifacts/worker/index.mjs",
+      "sha256": "3158087df1486eb1e4c6ac51eada6147402fcdd7bb52031c76b85a391fea68de",
+      "moduleType": "esm"
+    }
+  ]
+}

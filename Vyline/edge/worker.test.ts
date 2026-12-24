@@ -8,9 +8,12 @@ import { Protocols } from "../packages/protocol/stack/base/thrift/mod.js";
 import { Thrift as def } from "../packages/line-types/thrift.js";
 import { createEdgeApp } from "./app.js";
 import type {
+  D1LikeDatabase,
   EdgeKvFacade,
   EdgeObjectsFacade,
   EdgeSqlFacade,
+  KvNamespaceLike,
+  R2LikeBucket,
   SqlParam,
   VylineEnv,
 } from "./runtime/bindings.js";
@@ -157,6 +160,7 @@ function createStrictEdgeKv(): {
 } {
   const store = new Map<string, Uint8Array>();
   const facade: EdgeKvFacade = {
+    __edgeV1: true,
     async get(key: string) {
       if (arguments.length !== 1) throw new Error("edge.kv.get requires exactly 1 arg");
       const val = store.get(key);
@@ -1049,5 +1053,173 @@ describe("Vyline Edge 1.0 Worker & Runtime", () => {
       env,
     );
     expect(expiredComplete.status).toBe(404);
+  });
+
+  test("Native Edge 2.0.0 D1Database, R2Bucket, and KVNamespace adapters work without v1 shims", async () => {
+    const { createKvClient, createObjectStore, createSqlClient } = await import(
+      "./runtime/bindings.js"
+    );
+
+    // 1. Native D1Database mock (no execute/query/transaction methods)
+    const db = new Database(":memory:");
+    db.exec(MIGRATION_SQL);
+    const makeBound = (sql: string, params: unknown[]) => ({
+      async all() {
+        const rows = db.query(sql).all(...(params as never[])) as Record<string, unknown>[];
+        return { results: rows, meta: { changes: 0 } };
+      },
+      async run() {
+        const info = db.query(sql).run(...(params as never[])) as { changes?: number };
+        return { meta: { changes: Number(info?.changes ?? 0) } };
+      },
+    });
+    const d1: D1LikeDatabase = {
+      prepare(sql: string) {
+        return {
+          bind(...params: unknown[]) {
+            return makeBound(sql, params);
+          },
+          all() {
+            return makeBound(sql, []).all();
+          },
+          run() {
+            return makeBound(sql, []).run();
+          },
+        };
+      },
+      async batch(statements) {
+        const out: Array<{ results?: Record<string, unknown>[]; meta?: { changes?: number } }> = [];
+        db.exec("BEGIN");
+        try {
+          for (const stmt of statements as Array<{
+            run(): Promise<{ meta?: { changes?: number } }>;
+          }>) {
+            out.push(await stmt.run());
+          }
+          db.exec("COMMIT");
+        } catch (err) {
+          db.exec("ROLLBACK");
+          throw err;
+        }
+        return out;
+      },
+    };
+    const sqlClient = createSqlClient(d1);
+    const changes = await sqlClient.run(
+      "INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, ?)",
+      ["native_d1_test_key", "1", "2026-12-24T00:00:00Z"],
+    );
+    expect(changes).toBe(1);
+    const setting = await sqlClient.first<{ value: string }>(
+      "SELECT value FROM app_settings WHERE key = ?",
+      ["native_d1_test_key"],
+    );
+    expect(setting?.value).toBe("1");
+    await sqlClient.transaction([
+      {
+        sql: "UPDATE app_settings SET value = ? WHERE key = ?",
+        params: ["0", "native_d1_test_key"],
+      },
+    ]);
+    const updated = await sqlClient.all<{ value: string }>(
+      "SELECT value FROM app_settings WHERE key = ?",
+      ["native_d1_test_key"],
+    );
+    expect(updated[0]?.value).toBe("0");
+
+    // 2. Native R2Bucket mock matching workerd arities (get.length === 1, put.length === 2)
+    const r2Store = new Map<
+      string,
+      { bytes: Uint8Array; httpMetadata?: { contentType?: string } }
+    >();
+    let seenPutOptions: Record<string, unknown> | undefined;
+    let seenGetArgCount = -1;
+    const r2: R2LikeBucket = {
+      async head(key: string) {
+        const entry = r2Store.get(key);
+        if (!entry) return null;
+        return { etag: "r2-etag", size: entry.bytes.byteLength, httpMetadata: entry.httpMetadata };
+      },
+      async get(key: string) {
+        seenGetArgCount = arguments.length;
+        const entry = r2Store.get(key);
+        if (!entry) return null;
+        const copy = new Uint8Array(entry.bytes);
+        return {
+          etag: "r2-etag",
+          size: copy.byteLength,
+          httpMetadata: entry.httpMetadata,
+          async arrayBuffer() {
+            return copy.buffer.slice(copy.byteOffset, copy.byteOffset + copy.byteLength);
+          },
+        };
+      },
+      async put(key: string, value, options = undefined) {
+        seenPutOptions = options as unknown as Record<string, unknown>;
+        const bytes =
+          value instanceof Uint8Array
+            ? new Uint8Array(value)
+            : value instanceof ArrayBuffer
+              ? new Uint8Array(value)
+              : new Uint8Array(await new Response(value).arrayBuffer());
+        r2Store.set(key, { bytes, httpMetadata: options?.httpMetadata });
+        return { etag: "r2-etag", size: bytes.byteLength, httpMetadata: options?.httpMetadata };
+      },
+      async delete(key: string) {
+        r2Store.delete(key);
+      },
+      async list(options) {
+        const prefix = options?.prefix ?? "";
+        const limit = options?.limit ?? 1000;
+        const objects = [...r2Store.entries()]
+          .filter(([k]) => k.startsWith(prefix))
+          .slice(0, limit)
+          .map(([key, v]) => ({ key, size: v.bytes.byteLength, etag: "r2-etag" }));
+        return { objects, truncated: false };
+      },
+    };
+    const r2Client = createObjectStore(r2);
+    const sample = new Uint8Array([1, 2, 3, 4]);
+    await r2Client.putBytes("media/test.png", sample, "image/png");
+    expect(seenPutOptions).toEqual({ httpMetadata: { contentType: "image/png" } });
+    expect("contentLength" in (seenPutOptions ?? {})).toBe(false);
+    expect("contentType" in (seenPutOptions ?? {})).toBe(false);
+    const loaded = await r2Client.getBytes("media/test.png");
+    expect(seenGetArgCount).toBe(1);
+    expect(loaded).not.toBeNull();
+    expect(loaded!.contentType).toBe("image/png");
+    expect(loaded!.size).toBe(4);
+    expect([...loaded!.bytes]).toEqual([1, 2, 3, 4]);
+    expect(await r2Client.list("media/")).toEqual([{ key: "media/test.png", size: 4 }]);
+    await r2Client.delete("media/test.png");
+    expect(await r2Client.getBytes("media/test.png")).toBeNull();
+
+    // 3. Native KVNamespace mock (string get, default expirationTtl without __edgeV1 marker)
+    const kvStore = new Map<string, string>();
+    let seenKvPutOptions: Record<string, unknown> | undefined;
+    const kvNs: KvNamespaceLike = {
+      async get(key: string) {
+        return kvStore.get(key) ?? null;
+      },
+      async put(key: string, value, options) {
+        seenKvPutOptions = options as unknown as Record<string, unknown>;
+        const text =
+          typeof value === "string"
+            ? value
+            : new TextDecoder().decode(value instanceof Uint8Array ? value : new Uint8Array(value));
+        kvStore.set(key, text);
+      },
+      async delete(key: string) {
+        kvStore.delete(key);
+      },
+    };
+    const kvClient = createKvClient(kvNs);
+    await kvClient.putText("vyline:test", '{"ok":true}', 15);
+    // Clamped to minimum 60 seconds and emitted as native `expirationTtl`
+    expect(seenKvPutOptions).toEqual({ expirationTtl: 60 });
+    expect("expirationTtlSeconds" in (seenKvPutOptions ?? {})).toBe(false);
+    expect(await kvClient.getText("vyline:test")).toBe('{"ok":true}');
+    await kvClient.delete("vyline:test");
+    expect(await kvClient.getText("vyline:test")).toBeNull();
   });
 });
