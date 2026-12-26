@@ -3,7 +3,7 @@
   "files": [
     {
       "path": "index.mjs",
-      "url": "https://raw.githubusercontent.com/takos-inc/vyline/main/deploy/takoform-edge-v2/artifacts/worker/index.mjs",
+      "url": "https://raw.githubusercontent.com/takos-inc/vyline/e67777814ee310e26e49a6d33f0d5ec4f7bf5607/deploy/takoform-edge-v2/artifacts/worker/index.mjs",
       "sha256": "3158087df1486eb1e4c6ac51eada6147402fcdd7bb52031c76b85a391fea68de",
       "moduleType": "esm"
     }
