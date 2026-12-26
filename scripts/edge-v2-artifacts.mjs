@@ -98,9 +98,11 @@ async function check() {
 
   const tcs = JSON.parse(await readFile(join(ROOT, ".well-known/tcs.json"), "utf8"));
   const modules = JSON.parse(await readFile(join(ROOT, ".well-known/takosumi.json"), "utf8")).install?.modules;
-  if (tcs.modulePath !== V1 || !modules?.[V1] || !modules?.[V2]) {
-    throw new Error("legacy TCS v1 path and both v1/v2 installer module paths must remain available");
+  if (tcs.modulePath !== V2 || !modules?.[V1] || !modules?.[V2]) {
+    throw new Error("TCS must select the Edge v2 module while both v1 and v2 installer modules remain available");
   }
+  await readFile(join(ROOT, V2, "main.tf"));
+  await readFile(join(ROOT, V2, "variables.tf"));
 }
 
 async function checkBundle(vars, urlVariable, digestVariable, manifestPath, artifactPath) {

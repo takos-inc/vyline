@@ -21,7 +21,7 @@ function run(root, args) {
   return result.stdout;
 }
 
-test("Edge v2 manifests and artifacts are pinned to byte-verified commits", async () => {
+test("Store metadata selects Edge v2 while v1 and v2 installer modules remain available", async () => {
   await check();
 });
 

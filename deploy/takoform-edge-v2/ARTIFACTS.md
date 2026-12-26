@@ -26,9 +26,9 @@ For a Worker update:
    ```
 
 5. Commit the Terraform pin update. The final check verifies immutable commit
-   coordinates, local artifact bytes, SHA-256 values, and retained v1/v2 module
-   declarations. It does not depend on local Git history, so it works in shallow
-   CI checkouts; the generator verifies source commit bytes before writing pins.
+   coordinates, exact local artifact bytes and digests, current TCS v2 mapping,
+   and v1/v2 installer availability. It works in shallow CI checkouts; the
+   generator verifies source commit bytes before writing pins.
 
 This staged sequence is necessary because a commit cannot include its own
 commit SHA in the bytes it contains. Do not replace this sequence with a
