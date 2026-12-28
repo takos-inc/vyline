@@ -99,7 +99,7 @@ resource "edge_worker" "worker" {
       binding            = "ASSETS"
       run_worker_first   = true
       html_handling      = "auto-trailing-slash"
-      not_found_handling = "single_page_application"
+      not_found_handling = "single-page-application"
     }
     vars             = local.worker_vars
     required_secrets = local.worker_private_names

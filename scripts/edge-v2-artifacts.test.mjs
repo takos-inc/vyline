@@ -25,6 +25,12 @@ test("Store metadata selects Edge v2 while v1 and v2 installer modules remain av
   await check();
 });
 
+test("Edge v2 routes requests through the Worker and uses the v2 SPA fallback", () => {
+  const module = readFileSync(new URL("../deploy/takoform-edge-v2/main.tf", import.meta.url), "utf8");
+  assert.match(module, /^\s*run_worker_first\s*=\s*true\s*$/m);
+  assert.match(module, /^\s*not_found_handling\s*=\s*"single-page-application"\s*$/m);
+});
+
 test("artifact URLs reject mutable or foreign GitHub coordinates", () => {
   assert.throws(() => parseRawUrl("https://raw.githubusercontent.com/takos-inc/vyline/main/file"));
   assert.throws(() => parseRawUrl("https://raw.githubusercontent.com/other/vyline/0123456789abcdef0123456789abcdef01234567/file"));
