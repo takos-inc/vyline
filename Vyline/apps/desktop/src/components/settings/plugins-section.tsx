@@ -30,7 +30,9 @@ export function PluginsSection() {
   const load = useCallback(async () => {
     try {
       const fetcher = captureBackendFetch();
-      const res = await fetcher("/plugins");
+      const res = await fetcher("/plugins", {
+        headers: { "X-Vyline-Plugin-Request": "1" },
+      });
       if (res.status === 403) {
         // プラグイン管理はローカル限定。別端末では空の一覧と区別して伝える。
         setForbidden(true);
@@ -60,7 +62,10 @@ export function PluginsSection() {
       const res = await fetcher("/plugins/install", {
         method: "POST",
         body: file,
-        headers: { "Content-Type": "application/zip" },
+        headers: {
+          "Content-Type": "application/zip",
+          "X-Vyline-Plugin-Request": "1",
+        },
       });
       const json = (await res.json()) as { error?: string; activationError?: string | null };
       if (!res.ok) throw new Error(json.error ?? uiText("失敗"));
@@ -84,7 +89,7 @@ export function PluginsSection() {
       const fetcher = captureBackendFetch();
       const res = await fetcher(
         `/plugins/${encodeURIComponent(plugin.id)}/${plugin.enabled ? "disable" : "enable"}`,
-        { method: "POST" },
+        { method: "POST", headers: { "X-Vyline-Plugin-Request": "1" } },
       );
       if (!res.ok) {
         const json = (await res.json()) as { error?: string };
@@ -105,6 +110,7 @@ export function PluginsSection() {
       const fetcher = captureBackendFetch();
       const res = await fetcher(`/plugins/${encodeURIComponent(plugin.id)}/enable`, {
         method: "POST",
+        headers: { "X-Vyline-Plugin-Request": "1" },
       });
       if (!res.ok) {
         const json = (await res.json()) as { error?: string };
@@ -124,7 +130,10 @@ export function PluginsSection() {
     setMsg(null);
     try {
       const fetcher = captureBackendFetch();
-      const res = await fetcher(`/plugins/${encodeURIComponent(plugin.id)}`, { method: "DELETE" });
+      const res = await fetcher(`/plugins/${encodeURIComponent(plugin.id)}`, {
+        method: "DELETE",
+        headers: { "X-Vyline-Plugin-Request": "1" },
+      });
       if (!res.ok) {
         const json = (await res.json()) as { error?: string };
         throw new Error(json.error ?? uiText("失敗"));

@@ -42,11 +42,47 @@ export function isLoopbackHost(value: string): boolean {
   );
 }
 
+export function isStrictLoopbackHost(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.includes("://") || /\s/.test(trimmed)) return false;
+  try {
+    const parsed = new URL(`http://${trimmed}`);
+    if (
+      parsed.username !== "" ||
+      parsed.password !== "" ||
+      parsed.pathname !== "/" ||
+      parsed.search !== "" ||
+      parsed.hash !== ""
+    ) {
+      return false;
+    }
+    const normalizedInput = trimmed.toLowerCase();
+    const parsedHost = parsed.host.toLowerCase();
+    const withDefaultPort = parsed.port === "" ? `${parsedHost}:80` : parsedHost;
+    if (normalizedInput !== parsedHost && normalizedInput !== withDefaultPort) {
+      return false;
+    }
+    return isLoopbackHost(parsedHost);
+  } catch {
+    return false;
+  }
+}
+
 export function isAllowedLoopbackRequest(origin: string | undefined, host: string): boolean {
-  if (!origin || !isLoopbackHost(origin) || !isLoopbackHost(host)) return false;
+  if (!origin || !isStrictLoopbackHost(host) || !isLoopbackHost(origin)) return false;
   try {
     const parsed = new URL(origin);
-    return /^https?:$/.test(parsed.protocol) && parsed.host.toLowerCase() === host.toLowerCase();
+    if (
+      !/^https?:$/.test(parsed.protocol) ||
+      parsed.username !== "" ||
+      parsed.password !== "" ||
+      parsed.pathname !== "/" ||
+      parsed.search !== "" ||
+      parsed.hash !== ""
+    ) {
+      return false;
+    }
+    return parsed.host.toLowerCase() === host.trim().toLowerCase();
   } catch {
     return false;
   }

@@ -11,6 +11,17 @@ export function isSubdeviceAuthRequest(path: string, method: string): boolean {
   return method === "GET" && /^\/(?:api\/)?auth\/(?:accounts|sessions)$/.test(path);
 }
 
+/**
+ * `/line/:accountId/*` (および `/api/line/:accountId/*`) のうち、ホスト端末ローカルのみに
+ * 制限すべき管理・資格情報・ローカル復元パスか判定する。
+ * 取消しメッセージ復元 (`POST /:accountId/restore`) は対象外。
+ */
+export function isLocalOnlyLineRequest(path: string): boolean {
+  return /^\/(?:api\/)?line\/[^/]+\/(?:proxy|credentials(?:\/|$)|restore\/(?:desktop(?:\/|$)|status(?:\/|$)|ios-backup(?:\/|$))|ios-backups(?:\/|$))/.test(
+    path,
+  );
+}
+
 export type AccountScope = { kind: "accountId" | "mid"; value: string };
 
 export function scopedAccount(path: string): AccountScope | null {

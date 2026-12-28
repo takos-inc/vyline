@@ -240,6 +240,123 @@ function asMessageRow(value: unknown): DesktopMessageRow {
   return value as DesktopMessageRow;
 }
 
+const EXPLICIT_PROFILE_TABLES = ["_myProfile", "_profile", "_self", "_account"] as const;
+
+function normalizeUserMid(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().toLowerCase();
+  return trimmed.startsWith("u") && trimmed.length >= 2 ? trimmed : null;
+}
+
+/**
+ * Infer the owning account MID(s) of a decrypted LINE Desktop SQLite snapshot.
+ * Inspects explicit profile/account tables (when present) and 1:1 DM participant
+ * invariants in `_message` (in a DM where `_chatId` is the peer MID, the other
+ * participant MID is always the database owner).
+ */
+export function detectDesktopDatabaseOwnerMids(db: Database): Set<string> {
+  const owners = new Set<string>();
+  const tables = new Set(
+    (
+      db.query("SELECT name FROM sqlite_master WHERE type='table'").all() as Array<{
+        name: string;
+      }>
+    ).map((row) => row.name),
+  );
+
+  for (const table of EXPLICIT_PROFILE_TABLES) {
+    if (!tables.has(table)) continue;
+    const columns = new Set(
+      (db.query(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>).map(
+        (column) => column.name,
+      ),
+    );
+    const midColumn = columns.has("_mid") ? "_mid" : columns.has("mid") ? "mid" : null;
+    if (!midColumn) continue;
+    const rows = db.query(`SELECT DISTINCT ${midColumn} AS mid FROM ${table}`).all() as Array<{
+      mid: unknown;
+    }>;
+    for (const row of rows) {
+      const mid = normalizeUserMid(row.mid);
+      if (mid) owners.add(mid);
+    }
+  }
+
+  if (tables.has("_message")) {
+    const columns = new Set(
+      (db.query("PRAGMA table_info(_message)").all() as Array<{ name: string }>).map(
+        (column) => column.name,
+      ),
+    );
+    if (columns.has("_chatId") && columns.has("_from") && columns.has("_to")) {
+      const receivedRows = db
+        .query(
+          `SELECT DISTINCT _to AS mid
+           FROM _message
+           WHERE _chatId LIKE 'u%'
+             AND _to LIKE 'u%'
+             AND LOWER(_to) != LOWER(_chatId)
+             AND (_from IS NULL OR _from = '' OR LOWER(_from) = LOWER(_chatId))`,
+        )
+        .all() as Array<{ mid: unknown }>;
+      for (const row of receivedRows) {
+        const mid = normalizeUserMid(row.mid);
+        if (mid) owners.add(mid);
+      }
+
+      const sentRows = db
+        .query(
+          `SELECT DISTINCT _from AS mid
+           FROM _message
+           WHERE _chatId LIKE 'u%'
+             AND _from LIKE 'u%'
+             AND LOWER(_from) != LOWER(_chatId)
+             AND (_to IS NULL OR _to = '' OR LOWER(_to) = LOWER(_chatId))`,
+        )
+        .all() as Array<{ mid: unknown }>;
+      for (const row of sentRows) {
+        const mid = normalizeUserMid(row.mid);
+        if (mid) owners.add(mid);
+      }
+
+      const selfChatRows = db
+        .query(
+          `SELECT DISTINCT _chatId AS mid
+           FROM _message
+           WHERE _chatId LIKE 'u%'
+             AND LOWER(_from) = LOWER(_chatId)
+             AND LOWER(_to) = LOWER(_chatId)`,
+        )
+        .all() as Array<{ mid: unknown }>;
+      for (const row of selfChatRows) {
+        const mid = normalizeUserMid(row.mid);
+        if (mid) owners.add(mid);
+      }
+    }
+  }
+
+  return owners;
+}
+
+/**
+ * Fail closed unless the decrypted Desktop database unambiguously belongs to `myMid`.
+ */
+export function assertDesktopDatabaseMatchesAccount(db: Database, myMid: string): void {
+  const expected = normalizeUserMid(myMid);
+  if (!expected) {
+    throw classifyDesktopHistoryRestoreFailure(new Error("account MID unavailable"));
+  }
+  const detectedOwners = detectDesktopDatabaseOwnerMids(db);
+  if (detectedOwners.size !== 1 || !detectedOwners.has(expected)) {
+    const failure = DESKTOP_RESTORE_FAILURES.DESKTOP_RESTORE_ACCOUNT_MISMATCH;
+    throw new DesktopHistoryRestoreError(
+      "DESKTOP_RESTORE_ACCOUNT_MISMATCH",
+      failure.stage,
+      failure.message,
+    );
+  }
+}
+
 async function mapDesktopRowsForRestore(
   accountId: string,
   chatMid: string,
@@ -353,6 +470,7 @@ export async function restoreDesktopMessages(
     const integrity = db.query("PRAGMA integrity_check").get() as { integrity_check: string };
     if (integrity.integrity_check !== "ok")
       throw classifyDesktopHistoryRestoreFailure(new Error("integrity check failed"));
+    assertDesktopDatabaseMatchesAccount(db, myMid);
     const messageColumns = new Set(
       (db.query("PRAGMA table_info(_message)").all() as Array<{ name: string }>).map(
         (column) => column.name,

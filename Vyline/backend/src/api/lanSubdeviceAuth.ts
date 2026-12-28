@@ -27,12 +27,30 @@ export function subdeviceInstallationId(c: Context) {
 
 export function subdeviceBearer(c: Context) {
   const auth = c.req.header("authorization") ?? "";
-  if (auth.startsWith("Bearer ")) return auth.slice(7).trim();
+  if (/^Bearer\s+/i.test(auth)) return auth.replace(/^Bearer\s+/i, "").trim();
   if (isEventsStreamRequest(c.req.path)) return getCookie(c)[SUBDEVICE_TOKEN_COOKIE] ?? "";
   return "";
 }
 
 /** LAN モードで loopback 以外から来た接続か。true ならサブデバイスセッションの再検証が必要。 */
 export function isLanRemoteRequest(c: Context) {
-  return LAN_ACCESS && c.req.header("x-vyline-local-request") !== "1";
+  return process.env.VYLINE_LAN_ACCESS === "true" && c.req.header("x-vyline-local-request") !== "1";
+}
+
+/**
+ * ホスト専用操作のローカル所有者チェック（LAN モード用）。
+ * リモート LAN リクエストと、ペアリング済みサブデバイスの Bearer セッションを拒否する。
+ */
+export function isLocalOwnerOnLan(c: Context): boolean {
+  if (subdeviceBearer(c)) return false;
+  return !isLanRemoteRequest(c);
+}
+
+/**
+ * 厳格なローカル所有者チェック（GET /auth/token/:id と同等）。
+ * x-vyline-local-request === "1" を必須とし、サブデバイスの Bearer セッションも拒否する。
+ */
+export function isStrictLocalOwnerRequest(c: Context): boolean {
+  if (subdeviceBearer(c)) return false;
+  return c.req.header("x-vyline-local-request") === "1";
 }

@@ -1,6 +1,6 @@
 // プラグイン管理 API。プラグインのコードはバックエンドと同一権限で動くため、
-// LAN モードではペアリング済み端末からも管理させず、ローカル限定にする
-// (index.ts の requireLocalOnLan と同じ規則を、このルーター内で強制する)。
+// LAN モードや Tailscale 経由からの管理を禁止し、ローカル loopback の
+// 同一オリジン要求（CSRF/DNS リバインディング対策込み）のみを受け付ける。
 import { Hono } from "hono";
 import {
   activatePlugin,
@@ -14,12 +14,52 @@ import {
   setPluginEnabled,
   type InstalledPluginRecord,
 } from "../line/pluginPlatform.js";
+import { isLocalOwnerOnLan } from "./lanSubdeviceAuth.js";
+import { isAllowedLoopbackRequest, isStrictLoopbackHost } from "./updater.js";
+
+export const PLUGIN_CSRF_HEADER = "x-vyline-plugin-request";
+const PLUGIN_CSRF_VALUE = "1";
 
 export const pluginsApi = new Hono();
 
 pluginsApi.use("*", async (c, next) => {
-  if (process.env.VYLINE_LAN_ACCESS === "true" && c.req.header("x-vyline-local-request") !== "1") {
+  if (!isLocalOwnerOnLan(c) || c.req.header("x-vyline-tailnet") === "1") {
     return c.json({ error: "plugin management is only available from the local machine" }, 403);
+  }
+  const host = c.req.header("host")?.trim() ?? "";
+  if (!isStrictLoopbackHost(host)) {
+    return c.json({ error: "loopback host required for plugin management" }, 403);
+  }
+  const secFetchSite = c.req.header("sec-fetch-site")?.trim().toLowerCase();
+  if (secFetchSite && secFetchSite !== "same-origin") {
+    return c.json({ error: "cross-site plugin management requests are forbidden" }, 403);
+  }
+  const origin = c.req.header("origin");
+  const isMutating = c.req.method !== "GET" && c.req.method !== "HEAD";
+  if (isMutating) {
+    if (!isAllowedLoopbackRequest(origin, host)) {
+      return c.json({ error: "same-origin loopback browser request required" }, 403);
+    }
+    if (c.req.header(PLUGIN_CSRF_HEADER) !== PLUGIN_CSRF_VALUE) {
+      return c.json({ error: "missing required plugin management request header" }, 403);
+    }
+  } else if (origin !== undefined) {
+    if (!isAllowedLoopbackRequest(origin, host)) {
+      return c.json({ error: "same-origin loopback browser request required" }, 403);
+    }
+  } else {
+    const referer = c.req.header("referer");
+    if (referer !== undefined) {
+      let refererOrigin: string | undefined;
+      try {
+        refererOrigin = new URL(referer).origin;
+      } catch {
+        refererOrigin = undefined;
+      }
+      if (!isAllowedLoopbackRequest(refererOrigin, host)) {
+        return c.json({ error: "same-origin loopback browser request required" }, 403);
+      }
+    }
   }
   await next();
 });
@@ -52,6 +92,10 @@ pluginsApi.get("/", async (c) => {
 
 pluginsApi.post("/install", async (c) => {
   try {
+    const contentType = (c.req.header("content-type") ?? "").split(";")[0]?.trim().toLowerCase();
+    if (contentType !== "application/zip") {
+      return c.json({ error: "Content-Type must be application/zip" }, 415);
+    }
     const declaredLength = Number(c.req.header("content-length") ?? 0);
     if (declaredLength > MAX_ZIP_BYTES) {
       return c.json({ error: "plugin zip is too large (max 20MB)" }, 413);

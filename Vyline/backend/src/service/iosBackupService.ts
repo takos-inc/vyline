@@ -10,6 +10,7 @@ import {
   type ExtractedFile,
 } from "@vyline/ios-backup";
 import type { MessageContentMeta } from "@vyline/types";
+import { getClient } from "../line/clientManager.js";
 import { flushAccountChatDb, mergeImportedChatDb } from "../storage/chatStore.js";
 import type { StoredChat, StoredMessage } from "../storage/chatStoreTypes.js";
 import { childLogger } from "../logger.js";
@@ -132,6 +133,29 @@ export async function listIosBackups(): Promise<IosBackupDevice[]> {
   return findBackups();
 }
 
+export function resolveIosBackupExpectedMid(accountId: string): string {
+  const clientMid = getClient(accountId)?.base.profile?.mid?.trim();
+  if (clientMid) return clientMid;
+  return /^u[0-9a-f]{32}$/i.test(accountId.trim()) ? accountId.trim() : "";
+}
+
+/**
+ * Fail closed unless the parsed iOS backup belongs to the target account's LINE MID.
+ */
+export function assertIosBackupMatchesAccount(
+  parsedAccount: string | undefined,
+  expectedMid: string | undefined,
+): void {
+  const expected = expectedMid?.trim().toLowerCase() ?? "";
+  const actual = parsedAccount?.trim().toLowerCase() ?? "";
+  if (!expected) {
+    throw new Error("ログイン中のアカウントMIDを確認できないため、iOSバックアップを復元できません");
+  }
+  if (!actual || actual !== expected) {
+    throw new Error("iOSバックアップのLINEアカウントがログイン中のアカウントと一致しません");
+  }
+}
+
 export async function startIosBackupRestore(
   accountId: string,
   udid: string,
@@ -139,6 +163,10 @@ export async function startIosBackupRestore(
 ): Promise<IosBackupSession> {
   if (!accountId) throw new Error("accountId が必要です");
   if (!password) throw new Error("暗号化バックアップのパスワードが必要です");
+  const expectedMid = resolveIosBackupExpectedMid(accountId);
+  if (!expectedMid) {
+    throw new Error("ログイン中のアカウントMIDを確認できないため、iOSバックアップを復元できません");
+  }
   const device = (await findBackups()).find((item) => item.udid === udid);
   if (!device) throw new Error("指定された iOS バックアップが見つかりません");
 
@@ -155,7 +183,7 @@ export async function startIosBackupRestore(
   };
   pruneSessions();
   sessions.set(id, session);
-  void runRestore(session, device, password);
+  void runRestore(session, device, password, expectedMid);
   return session;
 }
 
@@ -169,6 +197,7 @@ async function runRestore(
   session: IosBackupSession,
   device: IosBackupDevice,
   password: string,
+  expectedMid: string,
 ): Promise<void> {
   session.status = "running";
   session.progress = {
@@ -189,6 +218,7 @@ async function runRestore(
         session.progress = { stage, current, total, message };
       },
     );
+    assertIosBackupMatchesAccount(result.parsed.account, expectedMid);
     session.progress = {
       stage: "merge",
       current: 0,
