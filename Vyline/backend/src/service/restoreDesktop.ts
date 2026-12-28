@@ -146,13 +146,10 @@ export async function getRestoreStatus(accountId: string) {
     mid,
     desktopInstalled: Boolean(desktop?.version),
     desktopVersion: desktop?.version ?? null,
-    sourceDesktopDumpDir: join(process.cwd(), "source", "desktop"),
-    keysFile: keysPath,
     keysFileExists: Boolean(keysPath && existsSync(keysPath)),
     dumpKeyCount: dump?.keys?.length ?? 0,
     dumpExtractedAt: dump?.extractedAt ?? null,
     sbcMerged: mergedInfo?.sbcMerged ?? null,
-    sourceProfilePath: sourceProfile?.path ?? null,
     sourceProfileExists: Boolean(sourceProfile),
     serverKeyCount: serverKeyIds.length,
     localMatchedServerKeys: matched,
@@ -178,16 +175,18 @@ export async function restoreFromDesktop(accountId: string) {
   }
 
   const restoredProfile = loadSourceProfile();
-  let restoredProfileCachePath: string | null = null;
   if (restoredProfile) {
-    restoredProfileCachePath = vylineProfileCachePath(accountId);
-    await writeJsonAtomic(restoredProfileCachePath, restoredProfile.profile);
+    await writeJsonAtomic(vylineProfileCachePath(accountId), restoredProfile.profile);
   }
 
   // Desktop プロファイル再スキャン（UA / X-Line-Application）
-  let profileRefresh: unknown = null;
+  let profileRefresh: { appVersion: string; detectionMethod: string } | null = null;
   try {
-    profileRefresh = await refreshVylineProfile();
+    const refreshed = await refreshVylineProfile();
+    profileRefresh = {
+      appVersion: refreshed.identity.appVersion,
+      detectionMethod: refreshed.source.detectionMethod,
+    };
   } catch (err) {
     log.warn({ err }, "vyline profile refresh failed (continuing)");
   }
@@ -213,7 +212,6 @@ export async function restoreFromDesktop(accountId: string) {
   );
 
   return {
-    keysPath,
     imported: imported.imported,
     skipped: imported.skipped,
     keyIds: imported.keyIds,
@@ -221,8 +219,7 @@ export async function restoreFromDesktop(accountId: string) {
     totalKeys: dump.keys.length,
     seededPublicKeys: seeded,
     identity,
-    restoredProfilePath: restoredProfile?.path ?? null,
-    restoredProfileCachePath,
+    restoredProfile: Boolean(restoredProfile),
     profileRefresh,
     hint: "チャットを開き直すと、復元できた履歴が復号表示されます。まだ失敗する分は鍵世代が dump に無い可能性があります。",
   };

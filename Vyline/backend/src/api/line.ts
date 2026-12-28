@@ -25,6 +25,8 @@ import { streamSSE } from "hono/streaming";
 import { getSubdeviceSession } from "../storage/subdeviceStore.js";
 import {
   isLanRemoteRequest,
+  isLocalOwnerOnLan,
+  isStrictLocalOwnerRequest,
   subdeviceBearer,
   subdeviceInstallationId,
 } from "./lanSubdeviceAuth.js";
@@ -1519,6 +1521,9 @@ lineRouter.post("/:accountId/index", async (c) => {
 // Desktop 抽出鍵の再取り込み + E2EE identity 修復
 
 lineRouter.post("/:accountId/restore/desktop", async (c) => {
+  if (!isLocalOwnerOnLan(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
   const accountId = c.req.param("accountId");
   try {
     const { restoreFromDesktop } = await import("../service/restoreDesktop.js");
@@ -1532,6 +1537,9 @@ lineRouter.post("/:accountId/restore/desktop", async (c) => {
 // ─── GET /line/:accountId/restore/status ──────
 
 lineRouter.get("/:accountId/restore/status", async (c) => {
+  if (!isLocalOwnerOnLan(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
   const accountId = c.req.param("accountId");
   try {
     const { getRestoreStatus } = await import("../service/restoreDesktop.js");
@@ -1543,6 +1551,9 @@ lineRouter.get("/:accountId/restore/status", async (c) => {
 });
 
 lineRouter.get("/:accountId/restore/desktop/history", async (c) => {
+  if (!isLocalOwnerOnLan(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
   const accountId = c.req.param("accountId");
   if (!getClient(accountId)) return c.json({ ok: false, error: "not logged in" }, 401);
   if (process.platform !== "win32") {
@@ -1559,6 +1570,9 @@ lineRouter.get("/:accountId/restore/desktop/history", async (c) => {
 });
 
 lineRouter.post("/:accountId/restore/desktop/history", async (c) => {
+  if (!isLocalOwnerOnLan(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
   const accountId = c.req.param("accountId");
   if (!getClient(accountId)) return c.json({ ok: false, error: "not logged in" }, 401);
   const body = await c.req.json<{
@@ -2049,6 +2063,9 @@ lineRouter.delete("/:accountId/removeChatRoomAnnouncement/:chatMid/:seq", async 
 // ─── iTunes / Apple Devices: iOS バックアップ復元 ───
 
 lineRouter.get("/:accountId/ios-backups", async (c) => {
+  if (!isLocalOwnerOnLan(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
   try {
     const { listIosBackups } = await import("../service/iosBackupService.js");
     const devices = await listIosBackups();
@@ -2062,6 +2079,9 @@ lineRouter.get("/:accountId/ios-backups", async (c) => {
 });
 
 lineRouter.post("/:accountId/restore/ios-backup", async (c) => {
+  if (!isLocalOwnerOnLan(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
   const accountId = c.req.param("accountId");
   try {
     const body = await c.req.json<{ udid?: string; password?: string }>();
@@ -2077,6 +2097,9 @@ lineRouter.post("/:accountId/restore/ios-backup", async (c) => {
 });
 
 lineRouter.get("/:accountId/restore/ios-backup/:sessionId", async (c) => {
+  if (!isLocalOwnerOnLan(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
   const { getIosBackupSession } = await import("../service/iosBackupService.js");
   const session = getIosBackupSession(c.req.param("accountId"), c.req.param("sessionId"));
   return session
@@ -2231,6 +2254,9 @@ lineRouter.delete("/:accountId/backup/:backupId", async (c) => {
 // ─── Credentials: encrypted handoff / channel-token lifecycle ───
 
 lineRouter.post("/:accountId/credentials/handoff/export", async (c) => {
+  if (!isStrictLocalOwnerRequest(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
   const accountId = c.req.param("accountId");
   const { passphrase } = await c.req.json<{ passphrase: string }>();
   try {
@@ -2242,6 +2268,9 @@ lineRouter.post("/:accountId/credentials/handoff/export", async (c) => {
 });
 
 lineRouter.post("/:accountId/credentials/handoff/import", async (c) => {
+  if (!isStrictLocalOwnerRequest(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
   const accountId = c.req.param("accountId");
   const body = await c.req.json<{
     passphrase: string;
@@ -2257,6 +2286,9 @@ lineRouter.post("/:accountId/credentials/handoff/import", async (c) => {
 });
 
 lineRouter.post("/:accountId/credentials/channel/:channelId/reissue", async (c) => {
+  if (!isLocalOwnerOnLan(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
   const accountId = c.req.param("accountId");
   const channelId = c.req.param("channelId");
   try {

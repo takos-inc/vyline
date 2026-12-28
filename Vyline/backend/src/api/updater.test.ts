@@ -3,6 +3,7 @@ import {
   isAllowedLoopbackRequest,
   isLocalInstallerRuntime,
   isLoopbackHost,
+  isStrictLoopbackHost,
   releaseMatchesChannel,
 } from "./updater.js";
 
@@ -25,7 +26,19 @@ describe("local installer updater host checks", () => {
     expect(isAllowedLoopbackRequest("http://127.0.0.1:18765", "127.0.0.1:18765")).toBe(true);
     expect(isAllowedLoopbackRequest("http://localhost:3000", "localhost:18765")).toBe(false);
     expect(isAllowedLoopbackRequest("https://attacker.example", "127.0.0.1:18765")).toBe(false);
+    expect(isAllowedLoopbackRequest("http://user@127.0.0.1:18765", "127.0.0.1:18765")).toBe(false);
+    expect(isAllowedLoopbackRequest("http://127.0.0.1:18765/path", "127.0.0.1:18765")).toBe(false);
     expect(isAllowedLoopbackRequest(undefined, "127.0.0.1:18765")).toBe(false);
+  });
+
+  test("validates strict Host header loopback authority without path or userinfo", () => {
+    expect(isStrictLoopbackHost("127.0.0.1:18765")).toBe(true);
+    expect(isStrictLoopbackHost("localhost:5173")).toBe(true);
+    expect(isStrictLoopbackHost("[::1]:3001")).toBe(true);
+    expect(isStrictLoopbackHost("attacker.example:18765")).toBe(false);
+    expect(isStrictLoopbackHost("user@127.0.0.1:18765")).toBe(false);
+    expect(isStrictLoopbackHost("127.0.0.1:18765/evil")).toBe(false);
+    expect(isStrictLoopbackHost("http://127.0.0.1:18765")).toBe(false);
   });
 
   test("enables installer launch only for production loopback servers", () => {

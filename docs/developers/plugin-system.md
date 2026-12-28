@@ -52,7 +52,7 @@ zip 実物から計測し、台帳 `data/plugins/installs.json` に記録する�
 
 ## API
 
-管理 API は端末ローカル専用（LAN モードでもローカル以外からは到達不可）。
+管理 API は端末ローカル専用（LAN サブデバイス・Tailscale サイドカーからは到達不可）。全ルートで loopback `Host` と同一オリジン検証を行い、変更系エンドポイントでは `Origin` 一致と `X-Vyline-Plugin-Request: 1` ヘッダ、`/api/plugins/install` では `Content-Type: application/zip` を必須とする。
 
 | メソッド | パス | 内容 |
 | --- | --- | --- |

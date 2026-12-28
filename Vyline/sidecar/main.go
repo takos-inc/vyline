@@ -21,6 +21,7 @@ import (
 	"net/url"
 	"os"
 	"os/signal"
+	"path"
 	"strings"
 	"sync"
 	"syscall"
@@ -91,6 +92,7 @@ func (n *node) start(ctx context.Context) error {
 	originalDirector := proxy.Director
 	proxy.Director = func(r *http.Request) {
 		originalDirector(r)
+		r.Header.Del("X-Vyline-Tailnet-User")
 		r.Header.Set("X-Vyline-Local-Request", "1")
 		r.Header.Set("X-Vyline-Tailnet", "1")
 		if user := n.whoIs(r.Context(), server, r.RemoteAddr); user != "" {
@@ -101,7 +103,7 @@ func (n *node) start(ctx context.Context) error {
 		log.Printf("proxy error: %v", err)
 		http.Error(w, "vyline backend unavailable", http.StatusBadGateway)
 	}
-	httpSrv := &http.Server{Handler: proxy}
+	httpSrv := &http.Server{Handler: newTailnetProxyHandler(proxy)}
 	n.httpSrv = httpSrv
 	n.server = server
 	n.listener = listener
@@ -193,6 +195,23 @@ func writeJSON(w http.ResponseWriter, code int, value any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(value)
+}
+
+func isBlockedTailnetPath(rawPath string) bool {
+	cleaned := path.Clean("/" + strings.ToLower(rawPath))
+	return cleaned == "/api/plugins" || strings.HasPrefix(cleaned, "/api/plugins/")
+}
+
+func newTailnetProxyHandler(proxy http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isBlockedTailnetPath(r.URL.Path) {
+			writeJSON(w, http.StatusForbidden, map[string]any{
+				"error": "plugin management is only available from the local machine",
+			})
+			return
+		}
+		proxy.ServeHTTP(w, r)
+	})
 }
 
 func main() {

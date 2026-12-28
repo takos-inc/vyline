@@ -1392,7 +1392,6 @@ export const api = {
         mid?: string | null;
         desktopInstalled?: boolean;
         desktopVersion?: string | null;
-        keysFile?: string | null;
         keysFileExists?: boolean;
         dumpKeyCount?: number;
         dumpExtractedAt?: string | null;
