@@ -4,7 +4,7 @@
 
 ## 概要
 
-Vyline の主要な信頼境界、保護対象、攻撃面、既定の防御を整理します。対象は Desktop frontend、Bun/Hono backend、Public API、LINE protocol、LAN/subdevice、backend plugin runtime、LIFF、backup/archive、通話 WebSocket、CI/release です。プラグイン管理 API は現行版では公開されていません。
+Vyline の主要な信頼境界、保護対象、攻撃面、既定の防御を整理します。対象は Desktop frontend、Bun/Hono backend、Public API、LINE protocol、LAN/subdevice、backend plugin runtime、LIFF、backup/archive、通話 WebSocket、CI/release です。プラグイン管理 API (`/api/plugins/*`) はローカル loopback の同一オリジン要求のみに制限され、LAN サブデバイスおよび Tailscale サイドカーからは利用できません。
 
 ## 保護対象
 

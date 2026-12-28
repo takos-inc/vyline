@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { historyToChatDb } from "./iosBackupService.js";
+import {
+  assertIosBackupMatchesAccount,
+  historyToChatDb,
+  resolveIosBackupExpectedMid,
+} from "./iosBackupService.js";
 
 describe("historyToChatDb", () => {
   test("maps iOS records into the existing chatdb shape", () => {
@@ -94,5 +98,24 @@ describe("historyToChatDb", () => {
       to: "c-group",
       isMyMessage: false,
     });
+  });
+});
+
+describe("iOS backup account ownership validation", () => {
+  const accountA = "u11111111111111111111111111111111";
+  const accountB = "u22222222222222222222222222222222";
+
+  test("rejects mismatched or missing backup account MIDs", () => {
+    expect(() => assertIosBackupMatchesAccount(accountB, accountA)).toThrow();
+    expect(() => assertIosBackupMatchesAccount("", accountA)).toThrow();
+    expect(() => assertIosBackupMatchesAccount(undefined, accountA)).toThrow();
+    expect(() => assertIosBackupMatchesAccount(accountA, "")).toThrow();
+  });
+
+  test("accepts matching backup account MIDs and resolves MID-formatted accountIds", () => {
+    expect(() => assertIosBackupMatchesAccount(accountA, accountA)).not.toThrow();
+    expect(() => assertIosBackupMatchesAccount(accountA.toUpperCase(), accountA)).not.toThrow();
+    expect(resolveIosBackupExpectedMid(accountA)).toBe(accountA);
+    expect(resolveIosBackupExpectedMid("not-logged-in-alias")).toBe("");
   });
 });

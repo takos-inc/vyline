@@ -30,9 +30,18 @@ import { ensureMediaStorageDir } from "./storage/mediaStorage.js";
 import { subdeviceRouter } from "./api/subdevices.js";
 import { tailscaleApi } from "./api/tailscale.js";
 import { isPublicPairingRequest } from "./security/policies.js";
-import { isSubdeviceAuthRequest, scopedAccount } from "./security/requestScope.js";
+import {
+  isLocalOnlyLineRequest,
+  isSubdeviceAuthRequest,
+  scopedAccount,
+} from "./security/requestScope.js";
 import { getSubdeviceSession } from "./storage/subdeviceStore.js";
-import { LAN_ACCESS, subdeviceBearer, subdeviceInstallationId } from "./api/lanSubdeviceAuth.js";
+import {
+  isLanRemoteRequest,
+  LAN_ACCESS,
+  subdeviceBearer,
+  subdeviceInstallationId,
+} from "./api/lanSubdeviceAuth.js";
 import { accountSettingsRouter } from "./api/accountSettings.js";
 import { handoffRouter } from "./api/handoff.js";
 import { diagnosticsRouter } from "./api/diagnostics.js";
@@ -124,7 +133,7 @@ app.use("*", async (c, next) => {
 // QRの確認・完了だけは、まだセッションを持たない端末のため公開する。
 
 async function requireLanSubdevice(c: Context, next: () => Promise<void>) {
-  if (!LAN_ACCESS || c.req.header("x-vyline-local-request") === "1") return next();
+  if (!isLanRemoteRequest(c)) return next();
   const device = await getSubdeviceSession(subdeviceBearer(c), subdeviceInstallationId(c));
   if (!device) {
     return c.json({ ok: false, error: "subdevice authentication required" }, 401);
@@ -144,20 +153,43 @@ async function requireLanSubdevice(c: Context, next: () => Promise<void>) {
 }
 
 async function requireLocalOnLan(c: Context, next: () => Promise<void>) {
-  if (!LAN_ACCESS || c.req.header("x-vyline-local-request") === "1") return next();
+  if (subdeviceBearer(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
+  if (!isLanRemoteRequest(c)) return next();
   return c.json({ ok: false, error: "local request required" }, 403);
 }
 
-app.use("/line/*", requireLanSubdevice);
+app.use("/line/*", async (c, next) => {
+  if (isLocalOnlyLineRequest(c.req.path)) return requireLocalOnLan(c, next);
+  return requireLanSubdevice(c, next);
+});
 app.use("/line/:accountId/proxy", requireLocalOnLan);
+app.use("/line/:accountId/credentials/*", requireLocalOnLan);
+app.use("/line/:accountId/restore/desktop", requireLocalOnLan);
+app.use("/line/:accountId/restore/desktop/*", requireLocalOnLan);
+app.use("/line/:accountId/restore/status", requireLocalOnLan);
+app.use("/line/:accountId/ios-backups", requireLocalOnLan);
+app.use("/line/:accountId/restore/ios-backup", requireLocalOnLan);
+app.use("/line/:accountId/restore/ios-backup/*", requireLocalOnLan);
 app.use("/beta/agent-i/*", requireLanSubdevice);
 app.use("/debug/*", requireLocalOnLan);
 app.use("/metrics", requireLocalOnLan);
 app.use("/api/line/:accountId/proxy", requireLocalOnLan);
+app.use("/api/line/:accountId/credentials/*", requireLocalOnLan);
+app.use("/api/line/:accountId/restore/desktop", requireLocalOnLan);
+app.use("/api/line/:accountId/restore/desktop/*", requireLocalOnLan);
+app.use("/api/line/:accountId/restore/status", requireLocalOnLan);
+app.use("/api/line/:accountId/ios-backups", requireLocalOnLan);
+app.use("/api/line/:accountId/restore/ios-backup", requireLocalOnLan);
+app.use("/api/line/:accountId/restore/ios-backup/*", requireLocalOnLan);
 app.use("/api/tailscale/*", requireLocalOnLan);
+app.use("/api/plugins", requireLocalOnLan);
+app.use("/api/plugins/*", requireLocalOnLan);
 
 app.use("/api/*", async (c, next) => {
-  if (!LAN_ACCESS || c.req.header("x-vyline-local-request") === "1") return next();
+  if (isLocalOnlyLineRequest(c.req.path)) return requireLocalOnLan(c, next);
+  if (!isLanRemoteRequest(c)) return next();
   if (isPublicPairingRequest(c.req.path, c.req.method)) return next();
   if (/^\/api\/debug(?:\/|$)/.test(c.req.path)) return requireLocalOnLan(c, next);
   if (/^\/api\/auth(?:\/|$)/.test(c.req.path)) {
@@ -167,7 +199,7 @@ app.use("/api/*", async (c, next) => {
   return requireLanSubdevice(c, next);
 });
 app.use("/auth/*", async (c, next) => {
-  if (!LAN_ACCESS || c.req.header("x-vyline-local-request") === "1") return next();
+  if (!isLanRemoteRequest(c)) return next();
   if (isPublicPairingRequest(c.req.path, c.req.method)) return next();
   if (!isSubdeviceAuthRequest(c.req.path, c.req.method)) return requireLocalOnLan(c, next);
   return requireLanSubdevice(c, next);
