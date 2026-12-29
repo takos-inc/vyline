@@ -37,6 +37,8 @@ GitHub Actions
 
 - LAN 公開は既定で無効。
 - LAN モードの `/line` と対象 `/api` は subdevice session と account scope を確認する。
+- バックエンド入口は `Host` を localhost・IP アドレス・設定済み公開オリジンに限定し、未許可オリジンからのブラウザ要求を拒否する。独自 DNS 名は `VYLINE_CORS_ORIGIN` に明示する。
+- 録画の保存先設定・パス候補・WebDAV 接続テストとホスト全体の保存量表示はローカル所有者だけに許可する。
 - `/debug/*` は LAN から利用不可。ただし loopback 上のローカルプロセスは信頼境界内として扱われる。
 - CORS はブラウザの読み取りを制御するが、local HTTP API 自体の認証代替ではない。
 

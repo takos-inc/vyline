@@ -17,7 +17,7 @@ export function isSubdeviceAuthRequest(path: string, method: string): boolean {
  * 取消しメッセージ復元 (`POST /:accountId/restore`) は対象外。
  */
 export function isLocalOnlyLineRequest(path: string): boolean {
-  return /^\/(?:api\/)?line\/[^/]+\/(?:proxy|credentials(?:\/|$)|restore\/(?:desktop(?:\/|$)|status(?:\/|$)|ios-backup(?:\/|$))|ios-backups(?:\/|$))/.test(
+  return /^\/(?:api\/)?line\/[^/]+\/(?:proxy|credentials(?:\/|$)|restore\/(?:desktop(?:\/|$)|status(?:\/|$)|ios-backup(?:\/|$))|ios-backups(?:\/|$)|recordings\/(?:settings|paths|targets)(?:\/|$)|vyline\/storage(?:\/|$))/.test(
     path,
   );
 }

@@ -56,6 +56,8 @@ Blueprint を選ぶだけで構築されます。リージョンはシンガポ�
 Render の Web Service は常に公開 URL を持ちます。前段のセキュリティ前提
 のとおり、**Cloudflare Access 等の認証付きエッジと併用しない限り
 使わないでください**。
+PaaS の割当 URL や独自 DNS 名は、同一オリジン配信でも公開 URL のオリジンを `VYLINE_CORS_ORIGIN` に指定します。
+フロントと API の公開名が異なる場合は両方のオリジンをカンマ区切りで指定します。
 
 ## Railway
 

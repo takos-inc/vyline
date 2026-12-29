@@ -6,6 +6,7 @@ import { join } from "node:path";
 const previousLanAccess = process.env.VYLINE_LAN_ACCESS;
 const previousDataDir = process.env.VYLINE_DATA_DIR;
 const previousIosBackupRoot = process.env.IOS_BACKUP_ROOT;
+const previousStorageDir = process.env.VYLINE_STORAGE_DIR;
 
 let dataDir: string;
 let lineRouter: typeof import("./line.js").lineRouter;
@@ -19,6 +20,7 @@ const ACCOUNT_A = "u11111111111111111111111111111111";
 beforeAll(async () => {
   dataDir = await mkdtemp(join(tmpdir(), "vyline-line-local-only-"));
   process.env.VYLINE_DATA_DIR = dataDir;
+  process.env.VYLINE_STORAGE_DIR = join(dataDir, "storage");
   process.env.IOS_BACKUP_ROOT = join(dataDir, "ios-backups");
   tokenStore = await import("../storage/tokenStore.js");
   subdeviceStore = await import("../storage/subdeviceStore.js");
@@ -49,6 +51,12 @@ afterAll(async () => {
   } else {
     process.env.IOS_BACKUP_ROOT = previousIosBackupRoot;
   }
+  if (previousStorageDir === undefined) {
+    // biome-ignore lint/performance/noDelete: restore the actual prior environment.
+    delete process.env.VYLINE_STORAGE_DIR;
+  } else {
+    process.env.VYLINE_STORAGE_DIR = previousStorageDir;
+  }
   sqliteModule.closeSqlite();
   await rm(dataDir, { recursive: true, force: true });
 });
@@ -72,6 +80,43 @@ async function createPairedHeaders(accountId: string, localMarker: "0" | "1" = "
 }
 
 describe("LAN subdevice local-only gates on credentials handoff and host restore routes", () => {
+  test("recording target and host storage routes require local owner while recording listing remains usable", async () => {
+    process.env.VYLINE_LAN_ACCESS = "true";
+    const remoteHeaders = await createPairedHeaders(ACCOUNT_A);
+    const blocked: Array<[string, string]> = [
+      ["GET", `/${ACCOUNT_A}/recordings/settings`],
+      ["GET", `/${ACCOUNT_A}/recordings/paths?prefix=/`],
+      ["PUT", `/${ACCOUNT_A}/recordings/settings`],
+      ["POST", `/${ACCOUNT_A}/recordings/targets`],
+      ["POST", `/${ACCOUNT_A}/recordings/targets/target-id/test`],
+      ["GET", `/${ACCOUNT_A}/vyline/storage`],
+    ];
+    for (const [method, path] of blocked) {
+      for (const headers of [remoteHeaders, { ...remoteHeaders, "x-vyline-local-request": "1" }]) {
+        const res = await lineRouter.request(path, { method, headers });
+        expect(res.status).toBe(403);
+        expect(await res.json()).toEqual({ ok: false, error: "local request required" });
+      }
+    }
+    const localSettings = await lineRouter.request(`/${ACCOUNT_A}/recordings/settings`, {
+      headers: { host: "127.0.0.1:3001", "x-vyline-local-request": "1" },
+    });
+    expect(localSettings.status).toBe(200);
+    const localStorage = await lineRouter.request(`/${ACCOUNT_A}/vyline/storage`, {
+      headers: { host: "127.0.0.1:3001", "x-vyline-local-request": "1" },
+    });
+    expect(localStorage.status).toBe(200);
+    for (const path of [`/${ACCOUNT_A}/recordings/settings`, `/${ACCOUNT_A}/vyline/storage`]) {
+      const proxiedRemote = await lineRouter.request(path, {
+        headers: { host: "vyline.example", "x-vyline-local-request": "1" },
+      });
+      expect(proxiedRemote.status).toBe(403);
+    }
+    const remoteList = await lineRouter.request(`/${ACCOUNT_A}/recordings`, {
+      headers: remoteHeaders,
+    });
+    expect(remoteList.status).toBe(200);
+  });
   test("blocks paired LAN subdevices from exporting or importing credentials handoff bundles", async () => {
     await tokenStore.saveToken(ACCOUNT_A, "secret-line-auth-token-value", { mid: ACCOUNT_A });
     process.env.VYLINE_LAN_ACCESS = "true";

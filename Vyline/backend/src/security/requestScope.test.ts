@@ -58,6 +58,11 @@ test("isLocalOnlyLineRequest covers host-only credentials, restore, proxy, and i
     "/api/line/acc1/ios-backups",
     "/line/acc1/restore/ios-backup",
     "/api/line/acc1/restore/ios-backup/ios-123",
+    "/line/acc1/recordings/settings",
+    "/api/line/acc1/recordings/paths",
+    "/line/acc1/recordings/targets",
+    "/api/line/acc1/recordings/targets/target-1/test",
+    "/line/acc1/vyline/storage",
   ]) {
     expect(isLocalOnlyLineRequest(path)).toBe(true);
   }
@@ -69,6 +74,8 @@ test("isLocalOnlyLineRequest covers host-only credentials, restore, proxy, and i
     "/line/acc1/restore/android-backup",
     "/api/line/acc1/backup/restore",
     "/line/acc1/vyline/saved-media/c1/m1/restore",
+    "/api/line/acc1/recordings/recording-1/file",
+    "/line/acc1/recordings",
     "/api/line/acc1/chats",
   ]) {
     expect(isLocalOnlyLineRequest(path)).toBe(false);

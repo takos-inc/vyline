@@ -26,6 +26,7 @@ import { getSubdeviceSession } from "../storage/subdeviceStore.js";
 import {
   isLanRemoteRequest,
   isLocalOwnerOnLan,
+  isStrictLocalHostOwnerRequest,
   isStrictLocalOwnerRequest,
   subdeviceBearer,
   subdeviceInstallationId,
@@ -2318,6 +2319,9 @@ lineRouter.get("/:accountId/log", async (c) => {
 // ─── Vyline Storage ────────────────────────────────────────
 
 lineRouter.get("/:accountId/vyline/storage", async (c) => {
+  if (!isStrictLocalHostOwnerRequest(c)) {
+    return c.json({ ok: false, error: "local request required" }, 403);
+  }
   const accountId = c.req.param("accountId");
   try {
     const { getVylineStorageInfo } = await import("../storage/vylineStorageInfo.js");

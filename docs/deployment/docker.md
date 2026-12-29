@@ -38,7 +38,7 @@ docker compose up -d
 | `VYLINE_LAN_ACCESS` | `false` | `true` の場合、LAN API をペアリング済みサブデバイスに制限 |
 | `VYLINE_DATA_DIR` | `/app/data` | 永続データ |
 | `VYLINE_STORAGE_DIR` | `/app/storage` | 保存メディアなどの永続ストレージ |
-| `VYLINE_CORS_ORIGIN` | `http://localhost:5173` | CORS 許可オリジン |
+| `VYLINE_CORS_ORIGIN` | `http://localhost:5173` | 許可するブラウザオリジン。独自 DNS 名の前段プロキシでは公開 URL のオリジンも指定 |
 | `VYLINE_API_ADMIN_SECRET` | 未設定 | 公開 API (/v1) の管理トークン発行用 |
 
 ## 注意

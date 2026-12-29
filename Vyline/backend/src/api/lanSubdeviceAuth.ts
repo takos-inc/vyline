@@ -5,6 +5,7 @@
 
 import type { Context } from "hono";
 import { getCookie } from "hono/cookie";
+import { isStrictLoopbackHost } from "./updater.js";
 
 export const LAN_ACCESS = process.env.VYLINE_LAN_ACCESS === "true";
 
@@ -53,4 +54,15 @@ export function isLocalOwnerOnLan(c: Context): boolean {
 export function isStrictLocalOwnerRequest(c: Context): boolean {
   if (subdeviceBearer(c)) return false;
   return c.req.header("x-vyline-local-request") === "1";
+}
+
+/** Host-scoped disk/configuration operations also require a local URL.
+ * A reverse proxy can connect to Bun over loopback on behalf of a remote user.
+ */
+export function isStrictLocalHostOwnerRequest(c: Context): boolean {
+  return (
+    isStrictLocalOwnerRequest(c) &&
+    isStrictLoopbackHost(c.req.header("host") ?? "") &&
+    c.req.header("x-vyline-tailnet") !== "1"
+  );
 }

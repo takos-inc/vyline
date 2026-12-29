@@ -76,7 +76,7 @@ bun run vyline:focus-recovered -- sendMessage
 | `VYLINE_HOST`            | バックエンドの bind アドレス                                          | `127.0.0.1`（Docker は `0.0.0.0`） |
 | `VYLINE_LAN_ACCESS`      | 同一LANのサブデバイス接続を有効化。未設定/false はlocalhostのみ             | `false`                            |
 | `PORT`                   | バックエンドの listen ポート                                          | `3001`                             |
-| `VYLINE_CORS_ORIGIN`     | CORS 許可オリジン（dev は Vite 5173）                                 | `http://localhost:5173`            |
+| `VYLINE_CORS_ORIGIN`     | 許可するブラウザオリジン。独自 DNS 名のリバースプロキシでは公開 URL のオリジンも指定（複数はカンマ区切り） | `http://localhost:5173`            |
 | `VYLINE_STATIC_DIR`      | 本番で配信するフロントビルドの場所                                    | `apps/desktop/dist/`               |
 | `VYLINE_LINE_ROOT`       | LINE Desktop インストールルート（`%LOCALAPPDATA%\LINE`）の上書き      | `%LOCALAPPDATA%\LINE`              |
 | `VYLINE_DISABLE_WATCH`   | `1` で Desktop 更新監視（VylineUpdater watcher）を無効化              | 未設定（有効）                     |

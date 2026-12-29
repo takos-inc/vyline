@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { Readable } from "node:stream";
 import { statfs } from "node:fs/promises";
 import * as service from "../service/callRecordingService.js";
@@ -10,6 +10,7 @@ import {
 import { getRecordingSettings } from "../storage/recordingSettings.js";
 import { readWebDavRecording, testWebDavConnection } from "../storage/recordingWebDav.js";
 import { parseMediaByteRange } from "./mediaByteRange.js";
+import { isStrictLocalHostOwnerRequest } from "./lanSubdeviceAuth.js";
 
 async function boundedBody(request: Request, limit: number): Promise<Uint8Array> {
   const declared = request.headers.get("content-length");
@@ -56,6 +57,15 @@ let receiving = 0;
 let mutating = 0;
 function createRecordingRouter() {
   const router = new Hono();
+  const requireLocalOwner = async (c: Context, next: () => Promise<void>) => {
+    if (!isStrictLocalHostOwnerRequest(c)) {
+      return c.json({ ok: false, error: "local request required" }, 403);
+    }
+    await next();
+  };
+  for (const path of ["/settings", "/paths", "/targets", "/targets/*"]) {
+    router.use(path, requireLocalOwner);
+  }
   router.use("*", async (c, next) => {
     const body = ["POST", "PUT", "PATCH"].includes(c.req.method);
     const mutation = body || c.req.method === "DELETE";

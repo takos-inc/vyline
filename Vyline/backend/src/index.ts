@@ -63,7 +63,7 @@ import { resolveCorsOrigin } from "./api/corsPolicy.js";
 import { maintainCallRecordings } from "./service/callRecordingService.js";
 import { CALL_VIDEO_MAX_BYTES } from "@vyline/types";
 import { requestDiagnostics } from "./service/requestDiagnostics.js";
-import { isAllowedWebSocketOrigin } from "./remoteAccess.js";
+import { isAllowedHttpRequest, isAllowedWebSocketOrigin } from "./remoteAccess.js";
 
 void maintainCallRecordings().catch(() => undefined);
 setInterval(() => {
@@ -519,6 +519,9 @@ export default {
     const headers = new Headers(req.headers);
     headers.set("x-vyline-local-request", local ? "1" : "0");
     const request = new Request(req, { headers });
+    if (!isAllowedHttpRequest(request, CORS_ORIGINS)) {
+      return new Response("untrusted host or origin", { status: 403 });
+    }
     const url = new URL(request.url);
     const m = url.pathname.match(/^\/line\/([^/]+)\/call\/ws$/);
     if (m && request.headers.get("upgrade")?.toLowerCase() === "websocket") {

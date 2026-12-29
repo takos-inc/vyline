@@ -54,10 +54,14 @@ tar czf vyline-backup-$(date +%Y%m%d).tar.gz data storage
 | `VYLINE_DATA_DIR`    | `backend/data/`         | トークン / 履歴などのデータ場所                                         |
 | `VYLINE_CHAT_CACHE_ACCOUNTS` | `1` | メモリに常駐させるアカウント履歴キャッシュ数（SQLiteの保存量は制限しない） |
 | `VYLINE_STORAGE_DIR` | `backend/storage/`     | 永続ストレージ（保存メディア、プロフィール等）の場所                    |
-| `VYLINE_CORS_ORIGIN` | `http://localhost:5173` | 許可するブラウザオリジン。**同一オリジンでアクセスする場合は設定不要** |
+| `VYLINE_CORS_ORIGIN` | `http://localhost:5173` | 許可するブラウザオリジンと、独自 DNS 名で公開する場合の信頼する Host。複数指定はカンマ区切り |
 | `VYLINE_STATIC_DIR`  | `apps/desktop/dist/`    | 配信するフロントビルドの場所                                           |
 
-同一オリジン（`http://IP:3001` を直接開く、またはリバースプロキシ経由）で使うなら `VYLINE_CORS_ORIGIN` は不要です。別オリジン（例: `https://vyline.example.com` の前段に別サーバー）から API を叩く場合のみ設定します。
+`localhost`・`127.0.0.1`・IP アドレスで直接開く場合は追加設定不要です。独自 DNS 名をリバースプロキシで使う場合は、同一オリジンでも公開 URL のオリジンを指定します（例: `VYLINE_CORS_ORIGIN=https://vyline.example.com`）。フロントと API が別オリジンなら両方を指定します（例: `https://vyline.example.com,https://api.example.com`）。ポートを公開 URL に含める構成では、そのポートも指定してください。バックエンドは指定外の DNS `Host` と未許可オリジンからのブラウザ要求を拒否します。リバースプロキシは公開先の `Host` を確認してから転送してください。
+
+Docker Compose では `docker-compose.yml` のコメント付き `VYLINE_CORS_ORIGIN` 行を有効にして値を設定します。ホスト側の環境変数を設定するだけでは、コメント付きの設定はコンテナへ渡りません。
+
+録画の保存先設定・パス候補・WebDAV 接続テストと、ホスト全体の保存量表示はホスト端末の `localhost` または loopback IP の URL から操作します。ペアリング済みサブデバイスからは録画一覧などアカウント内の機能を引き続き利用できます。
 
 ---
 
