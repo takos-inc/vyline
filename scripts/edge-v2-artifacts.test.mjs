@@ -23,6 +23,23 @@ function run(root, args) {
 
 test("Store metadata selects Edge v2 while v1 and v2 installer modules remain available", async () => {
   await check();
+  const metadata = JSON.parse(
+    readFileSync(new URL("../.well-known/takosumi.json", import.meta.url), "utf8"),
+  );
+  const v2Passcode = metadata.install.modules["deploy/takoform-edge-v2"].inputs.find(
+    (input) => input.name === "access_passcode",
+  );
+  assert.equal(v2Passcode?.secret, true);
+  assert.equal(v2Passcode?.required, true);
+  const v2SecretVersion = metadata.install.modules["deploy/takoform-edge-v2"].inputs.find(
+    (input) => input.name === "private_inputs_version",
+  );
+  assert.equal(v2SecretVersion?.source.kind, "user");
+  assert.equal(v2SecretVersion?.required, false);
+  assert.equal(v2SecretVersion?.format, "secret_revision");
+  assert.equal(v2SecretVersion?.advanced, true);
+  assert.equal(v2SecretVersion?.type, "string");
+  assert.notEqual(v2SecretVersion?.secret, true);
 });
 
 test("Edge v2 routes requests through the Worker and uses the v2 SPA fallback", () => {

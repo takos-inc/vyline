@@ -28,9 +28,7 @@ locals {
   }
 
   has_encryption_key_var = nonsensitive(length(trimspace(var.encryption_key)) > 0)
-  has_passcode           = nonsensitive(length(trimspace(var.access_passcode)) > 0)
-
-  encryption_key = local.has_encryption_key_var ? trimspace(var.encryption_key) : random_bytes.encryption_key[0].hex
+  encryption_key         = local.has_encryption_key_var ? trimspace(var.encryption_key) : random_bytes.encryption_key[0].hex
 
   worker_vars = {
     VYLINE_DEVICE                    = var.vyline_device
@@ -38,19 +36,12 @@ locals {
     BACKGROUND_SYNC_CRON             = var.background_sync_cron
   }
 
-  worker_private_names = sort(concat(
-    ["ENCRYPTION_KEY"],
-    local.has_passcode ? ["ACCESS_PASSCODE"] : [],
-  ))
+  worker_private_names = ["ACCESS_PASSCODE", "ENCRYPTION_KEY"]
 
-  worker_private_inputs = merge(
-    {
-      ENCRYPTION_KEY = local.encryption_key
-    },
-    local.has_passcode ? {
-      ACCESS_PASSCODE = trimspace(var.access_passcode)
-    } : {},
-  )
+  worker_private_inputs = {
+    ENCRYPTION_KEY  = local.encryption_key
+    ACCESS_PASSCODE = trimspace(var.access_passcode)
+  }
 }
 
 # Only created when encryption_key is not supplied externally. Supply
@@ -120,8 +111,7 @@ resource "edge_worker" "worker" {
 }
 
 # Optional resident background sync trigger.
-# Default is OFF (enable_background_sync = false) so NO cron trigger is provisioned
-# and idle cost is $0 when the browser tab is closed.
+# No cron trigger is provisioned by default. Storage and other services remain active.
 resource "edge_cron_trigger" "background_sync" {
   count = var.enable_background_sync ? 1 : 0
   name  = "${var.project_name}-bg-sync"

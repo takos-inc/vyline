@@ -11,7 +11,7 @@ variable "project_name" {
 }
 
 variable "enable_background_sync" {
-  description = "Provision an optional periodic CronTrigger for background LINE message sync while the browser is closed. Defaults to false ($0 idle cost)."
+  description = "Provision an optional periodic CronTrigger for background LINE message sync while the browser is closed. Off by default. Enabling periodic sync can incur usage charges."
   type        = bool
   default     = false
   nullable    = false
@@ -42,15 +42,15 @@ variable "vyline_device" {
 }
 
 variable "access_passcode" {
-  description = "Optional access passcode to gate Vyline behind a login screen. Leave empty to disable."
+  description = "Required private access passcode for this single-user public Edge installation. Use a unique, randomly generated secret of at least 16 characters."
   type        = string
-  default     = ""
   sensitive   = true
+  ephemeral   = true
   nullable    = false
 
   validation {
-    condition     = length(var.access_passcode) <= 256
-    error_message = "access_passcode must be at most 256 characters."
+    condition     = length(trimspace(var.access_passcode)) >= 16 && length(var.access_passcode) <= 256
+    error_message = "access_passcode must be at least 16 characters after trimming surrounding whitespace and at most 256 characters overall."
   }
 }
 
@@ -70,7 +70,7 @@ variable "encryption_key" {
 variable "private_inputs_version" {
   description = "Opaque version string bound to edge_worker.private_inputs_wo_version. Bump whenever rotating any write-only secret."
   type        = string
-  default     = "1"
+  default     = "2"
   nullable    = false
 
   validation {

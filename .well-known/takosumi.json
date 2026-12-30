@@ -252,8 +252,8 @@
               "en": "App name"
             },
             "helper": {
-              "ja": "ワークスペース内で使うアプリの名前です。Vyline は非公式の LINE Web クライアントで、コンテナ不要の Edge 2.0 構成で動作します。",
-              "en": "The name of this app in your workspace. Vyline is an unofficial LINE web client running natively on portable Edge 2.0 with zero containers."
+              "ja": "このスペースで表示する名前です。",
+              "en": "The name shown in this workspace."
             },
             "advanced": true
           },
@@ -265,12 +265,12 @@
             "type": "boolean",
             "required": false,
             "label": {
-              "ja": "バックグラウンド常駐同期を有効にする",
-              "en": "Enable background sync (Cron)"
+              "ja": "アプリを閉じている間も同期",
+              "en": "Sync while Vyline is closed"
             },
             "helper": {
-              "ja": "既定は OFF です。OFF の場合は Cron トリガーを作成せず、ブラウザを閉じている間の待機コストは発生しません（画面を開いている間は自動同期されます）。ON にすると閉じている間も定期的に新着を取得します。",
-              "en": "Default is OFF (no Cron trigger provisioned, $0 idle cost while the browser is closed; messages sync on demand when open). Turn ON to periodically fetch updates in the background."
+              "ja": "初期設定はオフです。オンにすると定期的に新着を確認し、実行先で利用料がかかる場合があります。",
+              "en": "Off by default. Periodic checks can incur charges from your cloud provider."
             }
           },
           {
@@ -280,14 +280,14 @@
             },
             "type": "string",
             "secret": true,
-            "required": false,
+            "required": true,
             "label": {
-              "ja": "アクセスパスコード（任意）",
-              "en": "Access passcode (optional)"
+              "ja": "Vyline を開くパスコード",
+              "en": "Vyline passcode"
             },
             "helper": {
-              "ja": "設定すると、非公式 LINE クライアントのセッションを保護するログイン画面を有効化します（未入力でもデプロイできます）。",
-              "en": "When set, protects your private LINE session behind a passcode login screen (optional; leave empty to disable)."
+              "ja": "Vyline 専用のパスコードを16〜256文字で作成し、安全に保管してください。LINE のパスワードは入力しないでください。",
+              "en": "Create a unique 16–256 character passcode for Vyline and save it securely. Never enter your LINE password here."
             }
           },
           {
@@ -337,20 +337,26 @@
               "en": "Data encryption key (optional)"
             },
             "helper": {
-              "ja": "SQLite に保存する LINE 認証情報と E2EE 鍵の暗号化キーです。未入力の場合は自動で安全な乱数キーを生成します。",
-              "en": "Key used to encrypt stored LINE tokens and E2EE keys in SQLite. Automatically generated when omitted."
+              "ja": "Takosumi からの新規インストールでは自動生成します。保存済みのアカウントを復旧するときは元のキーを維持してください。",
+              "en": "Takosumi generates this key on installation. Keep the original key to restore saved accounts."
             },
             "advanced": true
           },
           {
             "name": "private_inputs_version",
             "source": {
-              "kind": "module_default"
+              "kind": "user"
             },
             "type": "string",
+            "format": "secret_revision",
+            "required": false,
             "label": {
-              "ja": "シークレットローテーション世代",
-              "en": "Secret rotation version"
+              "ja": "秘密設定の更新番号",
+              "en": "Secret version"
+            },
+            "helper": {
+              "ja": "パスコードを変えるときは、新しい番号を使います。自動で変わらない場合は前回と異なる値を入力してください。",
+              "en": "Use a new version when changing the passcode. If it doesn’t update automatically, enter a value different from the previous one."
             },
             "advanced": true
           },
